@@ -111,7 +111,8 @@ select:focus,input:focus{outline:none; border-color:var(--강조); box-shadow:0 
   background:linear-gradient(#fdf3d5,#f7e9bd); border:1px solid #d9bd6d; border-radius:10px;
   padding:9px 14px; margin:12px 0 0; font-weight:600; color:#6f5714; text-align:center;
 }
-#btn-start{width:100%; margin-top:14px; font-size:1.3em; padding:15px;}
+#btn-start{font-size:1.2em; padding:14px;}
+#btn-배경읽기{font-size:1em; padding:14px 10px;}
 @keyframes 떠오름{from{opacity:0; transform:translateY(16px);} to{opacity:1; transform:none;}}
 
 /* ---------- 전투 화면 ---------- */
@@ -213,6 +214,43 @@ body.grade-elem #공격확인{width:260px; font-size:1.05em;}
   border:7px solid transparent; border-left:none; border-right-color:#f4edd6;
 }
 #조언말 .이름{font-weight:bold; color:#1c4285; font-size:.88em;}
+
+/* ---------- 전쟁의 기록 (전투 전 역사 배경) 오버레이 ---------- */
+#배경오버레이{position:fixed; inset:0; z-index:97; display:none; align-items:center; justify-content:center;
+  background:rgba(30,24,12,.62); padding:16px; backdrop-filter:blur(2px);}
+#배경오버레이.보임{display:flex;}
+.배경상자{
+  max-width:620px; width:100%; background:var(--패널); border-radius:16px;
+  border:2px solid #8c6b1a; box-shadow:var(--그림자); padding:24px 30px;
+  animation:떠오름 .35s ease both; max-height:90vh; overflow-y:auto;
+}
+.배경상자 h2{color:#6b1f14; font-family:"Noto Serif KR",serif; margin-bottom:2px;}
+.배경쪽수{font-size:.85em; color:#8a7a55; margin-bottom:12px;}
+#배경내용{line-height:1.75; font-size:.98em;}
+#배경내용 p{margin:9px 0;}
+#배경내용 .포인트{
+  background:linear-gradient(#f6efdb,#f1e8cf); border-left:4px solid var(--강조);
+  border-radius:8px; padding:9px 13px; margin:10px 0;
+}
+#배경내용 b{color:#6b1f14;}
+.배경버튼줄{display:flex; gap:8px; margin-top:18px; align-items:center; flex-wrap:wrap;}
+.배경버튼줄 .점들{flex:1; text-align:center; letter-spacing:.35em; color:#c9b378; font-size:1.1em; user-select:none;}
+.배경버튼줄 .점들 .현재{color:#8c6b1a;}
+#btn-배경건너{font-size:.85em; padding:6px 12px; opacity:.85;}
+
+/* ---------- 강감찬 장군과의 대화 (Gemini) ---------- */
+#대화로그{max-height:200px; overflow-y:auto; display:flex; flex-direction:column; gap:7px; padding:2px 0 6px;}
+.말풍선{max-width:88%; padding:7px 11px; border-radius:12px; font-size:.9em; line-height:1.55; white-space:pre-wrap;}
+.말풍선.장군{align-self:flex-start; background:linear-gradient(#f6efdb,#f1e8cf);
+  border:1px solid #e2d4ab; border-bottom-left-radius:3px;}
+.말풍선.나{align-self:flex-end; background:linear-gradient(#e3ecfa,#d3e0f5);
+  border:1px solid #b9cbe8; border-bottom-right-radius:3px;}
+.말풍선.대기{align-self:flex-start; color:#8a7a55; background:none; border:none; animation:깜빡 1s infinite;}
+@keyframes 깜빡{50%{opacity:.35;}}
+#대화입력줄{display:flex; gap:6px; margin-top:4px;}
+#inp-대화{flex:1; min-width:0; font-size:.92em;}
+#btn-대화전송{padding:7px 13px; white-space:nowrap;}
+#대화안내{font-size:.82em; color:#8a7a55; line-height:1.5;}
 
 /* ---------- 역사 문답(퀴즈) 오버레이 ---------- */
 #퀴즈오버레이{position:fixed; inset:0; z-index:96; display:none; align-items:center; justify-content:center;
@@ -362,22 +400,27 @@ body.grade-elem .단축키안내{display:none;}
     </div>
 
     <div class="api박스">
-      <div class="선택줄" style="margin:0;">
-        <label style="min-width:auto;">
-          <input type="checkbox" id="chk-gemini"> Gemini 지능형 AI 사용 (선택사항)
-        </label>
+      <div style="font-weight:bold;">🤖 Gemini API 키 (선택사항)</div>
+      <div class="선택줄" style="margin:8px 0 0;">
+        <input type="password" id="inp-apikey" placeholder="Gemini API 키를 입력하면 강감찬 장군과 대화할 수 있어요" style="flex:1;" autocomplete="off">
       </div>
       <div class="선택줄" style="margin:8px 0 0;">
-        <input type="password" id="inp-apikey" placeholder="Gemini API 키 (비워도 됩니다)" style="flex:1;" autocomplete="off">
+        <label style="min-width:auto; font-weight:normal;">
+          <input type="checkbox" id="chk-gemini"> 거란군도 지능형 AI로 조종 (더 어려워집니다)
+        </label>
       </div>
       <div class="안내">
-        🔒 키는 이 브라우저 메모리에만 임시 저장되며, 새로고침하면 사라집니다.
-        Google 외 다른 곳으로 전송되지 않습니다. 키가 없어도 기본 AI로 완전히 플레이할 수 있어요.
+        키를 넣으면 <b>💬 전투 중 강감찬 장군에게 역사·전략을 직접 질문</b>할 수 있습니다 (gemini-3.1-flash-lite).
+        🔒 키는 이 브라우저 메모리에만 임시 저장되며 새로고침하면 사라지고, Google 외 다른 곳으로 전송되지 않습니다.
+        키가 없어도 게임은 완전히 플레이할 수 있어요.
       </div>
     </div>
 
     <div class="기록띠" id="최고기록띠" style="display:none;"></div>
-    <button id="btn-start" class="주요">⚔ 전투 시작</button>
+    <div style="display:flex; gap:10px; margin-top:12px;">
+      <button id="btn-배경읽기" style="flex:1;">📜 전쟁의 기록 읽기</button>
+      <button id="btn-start" class="주요" style="flex:2;">⚔ 전투 시작</button>
+    </div>
     </div>
   </div>
 </div>
@@ -429,6 +472,15 @@ body.grade-elem .단축키안내{display:none;}
         <button id="btn-턴종료" class="주요">턴 종료 ▶</button>
       </div>
       <div class="단축키안내">⌨ <b>N</b> 다음 유닛 · <b>U</b> 무르기 · <b>T</b> 위협 범위 · <b>Enter</b> 턴 종료 · <b>Esc</b> 선택 해제</div>
+      <div class="카드" id="대화카드">
+        <h3>💬 강감찬 장군과 대화</h3>
+        <div id="대화로그"></div>
+        <div id="대화입력줄">
+          <input type="text" id="inp-대화" placeholder="장군님께 질문하세요…" maxlength="200" autocomplete="off">
+          <button id="btn-대화전송">보내기</button>
+        </div>
+        <div id="대화안내" style="display:none;"></div>
+      </div>
       <div class="카드">
         <h3>전투 기록</h3>
         <div id="로그"></div>
@@ -477,6 +529,21 @@ body.grade-elem .단축키안내{display:none;}
 <!-- 턴 전환 연출 -->
 <div id="턴오버레이"><div class="턴글" id="턴오버레이글"></div></div>
 
+<!-- 전쟁의 기록: 전투 전 역사 배경 이야기 -->
+<div id="배경오버레이">
+  <div class="배경상자">
+    <h2 id="배경제목"></h2>
+    <div class="배경쪽수" id="배경쪽수"></div>
+    <div id="배경내용"></div>
+    <div class="배경버튼줄">
+      <button id="btn-배경이전">◀ 이전</button>
+      <div class="점들" id="배경점들"></div>
+      <button id="btn-배경다음" class="주요">다음 ▶</button>
+      <button id="btn-배경건너">건너뛰기 ✕</button>
+    </div>
+  </div>
+</div>
+
 <!-- 강감찬의 역사 문답 (퀴즈) -->
 <div id="퀴즈오버레이">
   <div class="퀴즈상자">
@@ -496,7 +563,7 @@ body.grade-elem .단축키안내{display:none;}
     <div class="도움단계"><div class="도움번호">1</div><div><b>① 아군(파란 원) 클릭 → ② 적(빨강·주황 테두리) 클릭!</b> 바로 공격 창이 떠요. <span style="color:#e67e22;font-weight:bold;">주황 테두리 적</span>은 멀리 있어도 클릭 한 번이면 자동으로 다가가서 공격합니다.</div></div>
     <div class="도움단계"><div class="도움번호">2</div><div><b>이동만 하고 싶다면</b> 파란 칸을 클릭하세요. 실수했다면 <b>↩ 무르기</b>! 행동이 끝나면 다음 병사가 자동으로 선택됩니다.</div></div>
     <div class="도움단계"><div class="도움번호">3</div><div><b>창병(창)은 앞에, 궁수(궁)는 뒤에!</b> 창병은 기병에게 1.5배 피해, 궁수는 멀리서 반격 없이 공격해요. 왼쪽 위 <b>🔥 위협 범위</b>로 위험한 곳을 미리 볼 수 있어요.</div></div>
-    <div class="도움단계"><div class="도움번호">4</div><div><b>전투 중 강감찬 장군의 📜 역사 문답이 나옵니다.</b> 정답을 맞히면 거란군의 사기가 뚝! 왼쪽의 장군 말풍선이 매 턴 작전을 조언해 줘요.</div></div>
+    <div class="도움단계"><div class="도움번호">4</div><div><b>전투 중 강감찬 장군의 📜 역사 문답이 나옵니다.</b> 정답을 맞히면 거란군의 사기가 뚝! 장군 말풍선이 매 턴 작전을 조언해 주고, API 키를 넣었다면 <b>💬 장군에게 직접 질문</b>할 수도 있어요.</div></div>
     <div class="도움말하단">
       <button id="btn-도움말닫기" class="주요">알겠습니다, 출전! ⚔</button>
       <label><input type="checkbox" id="chk-도움말그만"> 다시 보지 않기</label>
@@ -755,6 +822,47 @@ const QUIZ_POOL = [
   { q:"기록에 따르면 귀주대첩에서 10만 거란군 중 살아 돌아간 병사는 약 몇 명이었을까요?",
     choices:["수천 명","5만 명","9만 명"], answer:0,
     why:"『고려사』는 '살아 돌아간 자가 겨우 수천 명'이라고 기록했습니다. 강감찬의 포위 섬멸이 얼마나 완벽했는지 보여 주지요." }
+];
+
+/* --- 전쟁의 기록: 전투 전에 읽는 역사 배경 (4장) --- */
+const 배경이야기 = [
+  { title:"제1장 · 고려와 거란, 물과 기름의 사이",
+    html:`<p>10세기 초, 북방 초원에서 유목 민족 <b>거란</b>이 일어나 나라(요, 遼)를 세웠습니다.
+      거란은 926년, 고구려를 이은 나라 <b>발해를 멸망</b>시켰습니다.</p>
+      <p>고구려의 후예를 자처하며 발해 유민까지 따뜻하게 받아들인 <b>고려</b>가 이런 거란을 좋아할 리 없었지요.
+      태조 왕건은 거란이 화친의 선물로 보낸 낙타 50마리를 다리 아래에서 굶어 죽게 했습니다(<b>만부교 사건</b>, 942년).
+      "발해를 멸망시킨 무도한 나라와는 사귀지 않겠다"는 선언이었습니다.</p>
+      <div class="포인트">💡 고려는 중국의 <b>송나라</b>와 친하게 지내며 거란을 경계했습니다.
+      거란 입장에서 고려는 등 뒤의 위험한 이웃이었지요.</div>` },
+  { title:"제2장 · 전쟁의 불씨 — 왜 싸우게 되었나",
+    html:`<p>거란의 진짜 목표는 중원의 <b>송나라</b>였습니다. 그런데 송을 치러 가려면
+      등 뒤의 고려가 마음에 걸립니다. <b>"고려가 송과 손잡고 우리 뒤를 치면 어쩌지?"</b>
+      — 그래서 거란은 먼저 고려를 굴복시키려 했습니다.</p>
+      <p><b>1차 침입(993년)</b> — 거란 장수 소손녕이 "80만 대군"을 자랑하며 쳐들어왔습니다.
+      이때 고려의 <b>서희</b>가 홀로 적진에 들어가 담판을 벌였지요. "고려는 고구려를 이은 나라다.
+      길이 막혀 거란과 사귀지 못했을 뿐"이라는 논리로, 싸우지도 않고 오히려
+      압록강 동쪽의 <b>강동 6주</b>를 얻어냈습니다.</p>
+      <div class="포인트">💡 조건은 "송과 관계를 끊고 거란과 교류한다"였습니다.
+      하지만 고려는 이후에도 송과 몰래 교류를 이어갔고, 거란의 불신은 점점 깊어졌습니다.</div>` },
+  { title:"제3장 · 2차 침입, 그리고 다시 밀려오는 먹구름",
+    html:`<p><b>2차 침입(1010년)</b> — 고려에서 강조가 임금(목종)을 폐위하는 정변이 일어나자,
+      거란 황제가 "신하가 임금을 바꾼 죄를 묻겠다"며 40만 대군을 직접 이끌고 왔습니다.
+      수도 <b>개경이 불타고</b>, 현종 임금은 전라도 나주까지 피난을 떠났습니다.</p>
+      <p>이 절망 속에서 <b>양규</b> 장군은 흥화진을 끝까지 지키고, 퇴각하는 거란군을
+      일곱 번이나 기습해 끌려가던 백성 3만여 명을 구한 뒤 장렬히 전사했습니다.</p>
+      <p>거란은 "고려 임금이 직접 와서 인사하라(입조)"는 약속을 받고 물러갔지만, 현종은 가지 않았습니다.
+      거란이 <b>강동 6주까지 내놓으라</b> 요구하자 고려는 단호히 거절했지요.
+      결국 1018년 12월, 거란 장수 <b>소배압이 10만 정예군</b>을 이끌고 세 번째로 쳐들어옵니다.</p>` },
+  { title:"제4장 · 1019년 귀주 — 이제 그대가 강감찬이다",
+    html:`<p>고려는 이미 준비되어 있었습니다. 71세의 문신 출신 상원수 <b>강감찬</b>이 20만 대군을 이끌고
+      국경에서 기다렸지요. 흥화진 근처 삼교천에서는 <b>소가죽으로 강물을 막았다가 터뜨려</b>
+      거란군을 크게 무찔렀습니다.</p>
+      <p>소배압은 병력을 잃고도 수도 개경으로 직행하는 도박을 걸었지만, 고려의 철저한
+      방어(성 밖의 곡식과 우물까지 치우는 <b>청야 전술</b>)에 막혀 아무것도 얻지 못한 채 발길을 돌렸습니다.</p>
+      <p>1019년 음력 2월, 굶주리고 지친 거란군이 <b>귀주 벌판</b>을 지나 북쪽 국경으로 달아나고 있습니다.
+      강감찬은 바로 이곳에서 그들을 기다리고 있었습니다.</p>
+      <div class="포인트">⚔ <b>당신의 임무</b> — 창병으로 기병을 막고, 지형으로 적을 몰아넣고,
+      사방에서 포위해 거란군이 국경을 넘기 전에 섬멸하세요. 역사는 이 전투를 <b>귀주대첩</b>이라 부릅니다.</div>` }
 ];
 
 /* 강감찬 조언 카드에 나오는 역사 이야기 조각 (턴마다 하나씩) */
@@ -1770,9 +1878,12 @@ document.getElementById("btn-소리").addEventListener("click",()=>{
 
 /* ---------- 키보드 단축키 ---------- */
 document.addEventListener("keydown",(ev)=>{
+  /* 입력창에 타이핑 중일 때는 단축키 무시 (장군 대화 등) */
+  if(ev.target && (ev.target.tagName==="INPUT" || ev.target.tagName==="TEXTAREA")) return;
   if(!document.getElementById("screen-battle").classList.contains("활성")) return;
   if(document.getElementById("도움말오버레이").classList.contains("보임")) return;
   if(document.getElementById("퀴즈오버레이").classList.contains("보임")) return;
+  if(document.getElementById("배경오버레이").classList.contains("보임")) return;
   if(!G || G.끝 || 입력잠금) return;
   switch(ev.key){
     case "n": case "N": case "Tab":
@@ -1888,6 +1999,105 @@ document.getElementById("btn-퀴즈계속").addEventListener("click",()=>{
     showBanner("💪 괜찮습니다. 해설을 기억해 두면 결과 화면에서 다시 만날 거예요!");
   }
   updateTopBar();
+});
+
+/* ================================================================
+ * 9-D. 강감찬 장군과의 대화 (Gemini)
+ *  - 시작 화면에서 입력한 API 키(메모리 변수)로 gemini-3.1-flash-lite 호출
+ *  - 역사 질문 + 전략 질문 모두 가능. 키가 없으면 안내만 표시.
+ * ================================================================ */
+let 대화기록=[];      // {role:"user"|"model", text}
+let 대화전송중=false;
+
+function 대화UI초기화(){
+  const 로그=document.getElementById("대화로그");
+  const 입력줄=document.getElementById("대화입력줄");
+  const 안내=document.getElementById("대화안내");
+  로그.innerHTML="";
+  대화기록=[]; 대화전송중=false;
+  if(geminiKey){
+    입력줄.style.display="flex"; 안내.style.display="none";
+    말풍선추가("장군","무엇이든 물어보게. 거란과의 전쟁 이야기도 좋고, 어찌 싸워야 할지 전술을 물어도 좋네.");
+  } else {
+    입력줄.style.display="none"; 안내.style.display="block";
+    안내.innerHTML="시작 화면에서 <b>Gemini API 키</b>를 입력하면 전투 중에 강감찬 장군에게 역사와 전략을 직접 질문할 수 있어요.";
+  }
+}
+function 말풍선추가(누구, text){
+  const 로그=document.getElementById("대화로그");
+  const d=document.createElement("div");
+  d.className="말풍선 "+(누구==="나"?"나":"장군");
+  d.textContent=text;
+  로그.appendChild(d);
+  로그.scrollTop=로그.scrollHeight;
+  return d;
+}
+/* 장군에게 줄 현재 전황 요약 */
+function 전황요약(){
+  if(!G) return "전투 준비 중.";
+  if(G.끝) return "전투가 끝났다.";
+  return `${G.턴}턴/${G.제한턴}턴, 거란군 사기 ${Math.round(G.사기)}/100, `+
+         `아군 ${aliveUnits("goryeo").length}기, 적 ${aliveUnits("khitan").length}기 `+
+         `(섬멸 ${G.섬멸수}/${Math.ceil(G.거란초기수*G.dc.섬멸목표)}, 탈출 ${G.탈출수}).`;
+}
+async function 장군에게전송(){
+  if(대화전송중 || !geminiKey) return;
+  const 입력=document.getElementById("inp-대화");
+  const 질문=입력.value.trim();
+  if(!질문) return;
+  입력.value="";
+  말풍선추가("나", 질문);
+  대화기록.push({role:"user", text:질문});
+  대화전송중=true;
+  document.getElementById("btn-대화전송").disabled=true;
+  const 대기=말풍선추가("장군","…");
+  대기.classList.add("대기");
+
+  try{
+    const sys =
+`너는 1019년 귀주대첩을 지휘하는 고려의 상원수 '강감찬'이다. 71세의 노장으로, 지혜롭고 따뜻하며 위엄이 있다. ${GRADE_CFG[G?G.grade:"middle"].label} 학생과 대화한다.
+- "~하네", "~일세" 같은 정중한 장군 말투로, 2~4문장 이내로 짧고 쉽게 답하라.
+- 역사 질문(거란/요, 여요전쟁, 서희의 담판, 강동 6주, 양규, 흥화진, 소배압, 귀주대첩, 천리장성 등)에는 정확한 사실만 답하고, 확실하지 않으면 모른다고 하라.
+- 전략 질문에는 이 게임의 규칙을 참고해 조언하라: 창병은 기병에 강함(피해 1.5배), 궁수는 원거리 공격 시 반격을 받지 않지만 적이 붙으면 위험함, 같은 적을 여러 방향에서 포위하면 피해 증가, 산과 숲은 기병을 느리게 하고 하천 위의 적은 방어가 약함, 성 안에서는 회복됨, 거란군이 북쪽 국경(맵 위쪽)으로 탈출하기 전에 섬멸해야 함.
+- 전투나 역사와 관계없는 질문에는 정중히 한두 마디로 답하고 전투와 역사 이야기로 화제를 돌려라.
+- 현재 전황: ${전황요약()}`;
+
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(), 20000);
+    const resp=await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key="+encodeURIComponent(geminiKey),
+      { method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body:JSON.stringify({
+          systemInstruction:{ parts:[{text:sys}] },
+          contents: 대화기록.slice(-10).map(m=>({ role:m.role, parts:[{text:m.text}] })),
+          generationConfig:{ temperature:0.7, maxOutputTokens:400 }
+        }),
+        signal:ctrl.signal });
+    clearTimeout(timer);
+    if(!resp.ok) throw new Error("HTTP "+resp.status);
+    const data=await resp.json();
+    const 답=data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if(!답) throw new Error("빈 응답");
+    대기.classList.remove("대기");
+    대기.textContent=답;
+    대화기록.push({role:"model", text:답});
+    효과음("select");
+  } catch(e){
+    console.warn("장군 대화 실패:", e.message);
+    대기.classList.remove("대기");
+    대기.textContent = (e.message==="HTTP 400"||e.message==="HTTP 403")
+      ? "음… 전령이 통행증(API 키)을 거절당했다는구나. 키가 올바른지 확인해 보게."
+      : "전령이 길을 잃었네(연결 실패). 잠시 후 다시 물어보게.";
+  } finally {
+    대화전송중=false;
+    document.getElementById("btn-대화전송").disabled=false;
+    document.getElementById("대화로그").scrollTop=document.getElementById("대화로그").scrollHeight;
+  }
+}
+document.getElementById("btn-대화전송").addEventListener("click",장군에게전송);
+document.getElementById("inp-대화").addEventListener("keydown",(ev)=>{
+  if(ev.key==="Enter"){ ev.preventDefault(); ev.stopPropagation(); 장군에게전송(); }
 });
 
 /* ================================================================
@@ -2254,6 +2464,10 @@ document.getElementById("sel-grade").addEventListener("change",refreshStartDesc)
 document.getElementById("sel-diff").addEventListener("change",refreshStartDesc);
 refreshStartDesc();
 
+let 대기설정=null;   // 배경 이야기를 읽는 동안 보관하는 {grade, diff}
+let 배경쪽=0;        // 현재 읽고 있는 배경 이야기 쪽 번호
+let 배경열람만=false; // true면 시작 화면에서 "읽기"로만 연 것 (마지막 쪽에서 닫기)
+
 document.getElementById("btn-start").addEventListener("click",()=>{
   if(!D3있음){
     alert("지도 라이브러리(D3.js)를 불러오지 못했습니다. 인터넷에 한 번 연결한 뒤 새로고침하거나, d3.v7.min.js를 같은 폴더에 두고 <script src=\"d3.v7.min.js\">로 바꿔 주세요.");
@@ -2266,9 +2480,53 @@ document.getElementById("btn-start").addEventListener("click",()=>{
   geminiKey=document.getElementById("inp-apikey").value.trim();
   if(useGemini && !geminiKey){
     useGemini=false;
-    alert("API 키가 비어 있어 기본(로컬) AI로 진행합니다. 게임은 문제없이 즐길 수 있어요!");
+    alert("API 키가 비어 있어 거란군은 기본(로컬) AI로 진행합니다. 게임은 문제없이 즐길 수 있어요!");
   }
-  startBattle(grade,diff);
+  /* 전투 전에 역사 배경 이야기부터 (건너뛰기 가능) */
+  대기설정={grade, diff};
+  배경열람만=false;
+  배경열기();
+});
+
+/* ---------- 전쟁의 기록 (역사 배경 이야기) ---------- */
+function 배경열기(){
+  배경쪽=0;
+  배경그리기();
+  document.getElementById("배경오버레이").classList.add("보임");
+}
+function 배경그리기(){
+  const 장=배경이야기[배경쪽];
+  document.getElementById("배경제목").textContent=장.title;
+  document.getElementById("배경쪽수").textContent=`전쟁의 기록 ${배경쪽+1} / ${배경이야기.length}`;
+  document.getElementById("배경내용").innerHTML=장.html;
+  document.getElementById("배경점들").innerHTML=
+    배경이야기.map((_,i)=>`<span class="${i===배경쪽?"현재":""}">●</span>`).join("");
+  document.getElementById("btn-배경이전").disabled=(배경쪽===0);
+  const 마지막=(배경쪽===배경이야기.length-1);
+  document.getElementById("btn-배경다음").textContent =
+    마지막 ? (배경열람만 ? "닫기 ✓" : "⚔ 전투 개시!") : "다음 ▶";
+  document.getElementById("btn-배경건너").style.display = (마지막||배경열람만) ? "none" : "";
+  document.querySelector(".배경상자").scrollTop=0;
+}
+function 배경닫고시작(){
+  document.getElementById("배경오버레이").classList.remove("보임");
+  if(!배경열람만 && 대기설정){
+    const s=대기설정; 대기설정=null;
+    startBattle(s.grade, s.diff);
+  }
+}
+document.getElementById("btn-배경이전").addEventListener("click",()=>{
+  if(배경쪽>0){ 배경쪽--; 배경그리기(); 효과음("select"); }
+});
+document.getElementById("btn-배경다음").addEventListener("click",()=>{
+  if(배경쪽<배경이야기.length-1){ 배경쪽++; 배경그리기(); 효과음("select"); }
+  else 배경닫고시작();
+});
+document.getElementById("btn-배경건너").addEventListener("click",배경닫고시작);
+/* 시작 화면의 [전쟁의 기록 읽기] — 전투 없이 읽기만 */
+document.getElementById("btn-배경읽기").addEventListener("click",()=>{
+  배경열람만=true; 대기설정=null;
+  배경열기();
 });
 
 function startBattle(grade,diff){
@@ -2289,6 +2547,7 @@ function startBattle(grade,diff){
   document.getElementById("배너").style.display="none";
   document.getElementById("btn-턴종료").disabled=false;
   document.getElementById("ui-ai모드").textContent = (useGemini&&geminiKey)?"🤖 Gemini 지능형 AI":"🧠 기본 AI (로컬)";
+  대화UI초기화();
   showScreen("screen-battle");
   initMap();
   updateTopBar();
