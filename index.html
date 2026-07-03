@@ -7,40 +7,70 @@
 <!-- 외부 의존성은 D3.js 하나뿐입니다. 인터넷이 없어도 게임 자체(로컬 AI)는 동작하도록
      D3 로드 실패 시를 대비해 아래에서 로드 여부를 확인하고 안내합니다. -->
 <script src="https://d3js.org/d3.v7.min.js"></script>
+<!-- 글꼴(선택사항): 오프라인이면 자동으로 시스템 글꼴로 대체됩니다 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&family=Noto+Serif+KR:wght@600;900&display=swap" rel="stylesheet">
 <style>
 /* ============================================================
-   스타일 (CSS)
+   스타일 (CSS) — "한지 · 먹 · 단청" 테마
    - .grade-elem : 초등 고학년 모드에서 글씨/버튼을 크게
    - 색만으로 구분하지 않도록 유닛에 글자 아이콘을 함께 표시
    ============================================================ */
 :root{
-  --고려색:#1d5fbf;      /* 고려군 파랑 */
-  --거란색:#c0392b;      /* 거란군 빨강 */
-  --바탕:#f5efe0;        /* 한지 느낌 배경 */
-  --먹:#2b2620;          /* 글자색 */
-  --강조:#8a6d1f;
-  --패널:#fffdf6;
+  --고려색:#2b5fb0;      /* 고려군 파랑 */
+  --고려진:#1c4285;
+  --거란색:#b8402f;      /* 거란군 빨강 */
+  --거란진:#8c2b1d;
+  --바탕:#efe5cd;        /* 한지 느낌 배경 */
+  --먹:#2b241a;          /* 글자색 */
+  --강조:#9a7b22;
+  --강조진:#6f5714;
+  --패널:#fffdf4;
+  --선:#d9c99e;
+  --그림자:0 10px 30px rgba(72,52,12,.16);
 }
 *{box-sizing:border-box; margin:0; padding:0;}
 body{
-  font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
-  background:var(--바탕); color:var(--먹); font-size:15px; line-height:1.55;
+  font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  background:
+    radial-gradient(1100px 520px at 12% -8%, rgba(255,251,238,.95), transparent 62%),
+    radial-gradient(900px 520px at 108% 108%, rgba(180,148,76,.20), transparent 60%),
+    repeating-linear-gradient(45deg, rgba(150,120,60,.028) 0 2px, transparent 2px 7px),
+    var(--바탕);
+  color:var(--먹); font-size:15px; line-height:1.6;
 }
 h1,h2,h3{line-height:1.3;}
+h1{font-family:"Noto Serif KR","Noto Sans KR",serif;}
 button{
-  font-family:inherit; font-size:1em; cursor:pointer;
-  border:2px solid var(--먹); border-radius:8px; background:#fff;
-  padding:8px 16px; transition:transform .06s, background .15s;
+  font-family:inherit; font-size:1em; cursor:pointer; font-weight:600;
+  border:1.5px solid #a9925c; border-radius:10px;
+  background:linear-gradient(#fffef8,#f2e8ce);
+  padding:9px 16px; color:var(--먹);
+  box-shadow:0 2px 0 rgba(120,95,40,.28), 0 3px 8px rgba(120,95,40,.10);
+  transition:transform .08s, box-shadow .12s, background .15s, filter .15s;
 }
-button:hover{background:#f0e6c8;}
-button:active{transform:scale(.97);}
-button:disabled{opacity:.4; cursor:not-allowed;}
-button.주요{background:var(--강조); color:#fff; border-color:#5f4a12; font-weight:bold;}
-button.주요:hover{background:#a3831f;}
+button:hover{transform:translateY(-1px); box-shadow:0 3px 0 rgba(120,95,40,.28), 0 6px 14px rgba(120,95,40,.16); filter:brightness(1.03);}
+button:active{transform:translateY(1px); box-shadow:0 0 0 rgba(0,0,0,0);}
+button:disabled{opacity:.4; cursor:not-allowed; transform:none; box-shadow:none;}
+button.주요{
+  background:linear-gradient(#c29a29,#8a671a); color:#fff; border-color:#5f4a12;
+  text-shadow:0 1px 2px rgba(60,40,0,.35); letter-spacing:.02em;
+}
+button.주요:hover{background:linear-gradient(#d1a82f,#9a7420);}
+button.미니{
+  padding:4px 10px; font-size:.85em; border-radius:8px; font-weight:600;
+  background:linear-gradient(#544733,#3d3323); color:#f0e7cf; border-color:#78684a;
+  box-shadow:0 1px 0 rgba(0,0,0,.35);
+}
+button.미니:hover{background:linear-gradient(#655741,#4a3f2c);}
+button.미니.켜짐{background:linear-gradient(#c0392b,#8c2b1d); border-color:#e9c6b0; color:#fff;}
 select,input[type=text],input[type=password]{
-  font-family:inherit; font-size:1em; padding:6px 10px;
-  border:2px solid #b8a97e; border-radius:6px; background:#fff;
+  font-family:inherit; font-size:1em; padding:7px 12px;
+  border:1.5px solid #b8a97e; border-radius:8px; background:#fffef8;
+  transition:border-color .15s, box-shadow .15s;
 }
+select:focus,input:focus{outline:none; border-color:var(--강조); box-shadow:0 0 0 3px rgba(154,123,34,.18);}
 .screen{display:none; min-height:100vh;}
 .screen.활성{display:block;}
 
@@ -48,104 +78,192 @@ select,input[type=text],input[type=password]{
 #screen-start{display:none; padding:32px 16px;}
 #screen-start.활성{display:flex; align-items:center; justify-content:center;}
 .시작상자{
-  max-width:720px; width:100%; background:var(--패널);
-  border:3px solid #8a6d1f; border-radius:16px; padding:32px 36px;
-  box-shadow:0 8px 24px rgba(60,40,0,.18);
+  max-width:740px; width:100%; background:var(--패널);
+  border:1px solid #c9b378; border-radius:18px; padding:0 0 30px;
+  box-shadow:var(--그림자), 0 0 0 6px rgba(154,123,34,.07);
+  overflow:hidden; animation:떠오름 .5s ease both;
 }
-.시작상자 h1{font-size:2.1em; margin-bottom:4px; color:#6b1f14;}
-.부제{color:#6b5b33; margin-bottom:16px; font-weight:bold;}
+.단청띠{
+  height:10px;
+  background:repeating-linear-gradient(90deg,
+    #8c2b1d 0 28px, #c29a29 28px 40px, #1c4285 40px 68px, #c29a29 68px 80px);
+  opacity:.85;
+}
+.시작본문{padding:26px 36px 0;}
+.시작상자 h1{
+  font-size:2.5em; font-weight:900; margin-bottom:2px; color:#6b1f14;
+  letter-spacing:.04em; text-shadow:0 2px 0 rgba(255,255,255,.6);
+}
+.부제{color:#6b5b33; margin-bottom:16px; font-weight:bold; letter-spacing:.03em;}
 .브리핑{
-  background:#f3ecd8; border-left:5px solid var(--강조);
-  padding:12px 16px; border-radius:6px; margin-bottom:20px;
+  background:linear-gradient(#f6efdb,#f1e8cf); border-left:5px solid var(--강조);
+  padding:14px 16px; border-radius:8px; margin-bottom:20px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
 }
 .선택줄{display:flex; align-items:center; gap:12px; margin:12px 0; flex-wrap:wrap;}
 .선택줄 label{font-weight:bold; min-width:110px;}
 .api박스{
-  border:2px dashed #b8a97e; border-radius:10px; padding:12px 14px; margin:16px 0;
+  border:1.5px dashed #b8a97e; border-radius:12px; padding:12px 14px; margin:16px 0;
   background:#faf6ea;
 }
 .api박스 .안내{font-size:.86em; color:#6b5b33; margin-top:8px;}
-#btn-start{width:100%; margin-top:12px; font-size:1.25em; padding:14px;}
+.기록띠{
+  background:linear-gradient(#fdf3d5,#f7e9bd); border:1px solid #d9bd6d; border-radius:10px;
+  padding:9px 14px; margin:12px 0 0; font-weight:600; color:#6f5714; text-align:center;
+}
+#btn-start{width:100%; margin-top:14px; font-size:1.3em; padding:15px;}
+@keyframes 떠오름{from{opacity:0; transform:translateY(16px);} to{opacity:1; transform:none;}}
 
 /* ---------- 전투 화면 ---------- */
 #screen-battle{display:none; flex-direction:column; height:100vh;}
 #screen-battle.활성{display:flex;}
 #상단바{
-  display:flex; align-items:center; gap:18px; flex-wrap:wrap;
-  padding:8px 16px; background:#3a2f22; color:#f5efe0;
+  display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+  padding:8px 16px; color:#f5efe0;
+  background:linear-gradient(#3b3020,#2c2415);
+  border-bottom:2px solid #6f5714;
+  box-shadow:0 3px 10px rgba(40,28,6,.35);
 }
 #상단바 .항목{display:flex; align-items:center; gap:8px; white-space:nowrap;}
+#상단바 .항목 b{font-family:"Noto Serif KR",serif; letter-spacing:.06em; font-size:1.1em; color:#f3d98a;}
 .게이지틀{
-  width:150px; height:16px; background:#1e180f; border-radius:8px; overflow:hidden;
-  border:1px solid #7a6a4a;
+  width:150px; height:16px; background:#171208; border-radius:8px; overflow:hidden;
+  border:1px solid #7a6a4a; box-shadow:inset 0 2px 4px rgba(0,0,0,.5);
 }
-.게이지막대{height:100%; background:linear-gradient(90deg,#e67e22,#c0392b); width:100%; transition:width .4s;}
+.게이지막대{height:100%; background:linear-gradient(90deg,#e67e22,#c0392b); width:100%; transition:width .5s ease;}
 #배너{
-  display:none; padding:8px 16px; text-align:center; font-weight:bold;
-  background:#fdeecb; border-bottom:2px solid var(--강조); color:#6b4a00;
+  display:none; padding:9px 16px; text-align:center; font-weight:bold;
+  background:linear-gradient(#fdf0cd,#f9e5ae); border-bottom:2px solid var(--강조); color:#6b4a00;
+  animation:배너등장 .3s ease both;
 }
+@keyframes 배너등장{from{opacity:0; transform:translateY(-8px);} to{opacity:1; transform:none;}}
 #본문{display:flex; flex:1; min-height:0;}
 #맵영역{flex:1; min-width:0; display:flex; align-items:center; justify-content:center; padding:6px;}
 #맵영역 svg{width:100%; height:100%; max-height:calc(100vh - 120px);}
 #사이드{
   width:330px; flex-shrink:0; overflow-y:auto; background:var(--패널);
-  border-left:3px solid #cbbb8e; padding:12px; display:flex; flex-direction:column; gap:10px;
+  border-left:1px solid var(--선); padding:12px; display:flex; flex-direction:column; gap:10px;
+  box-shadow:-6px 0 18px rgba(90,66,20,.08);
 }
-.카드{border:2px solid #cbbb8e; border-radius:10px; padding:10px 12px; background:#fff;}
-.카드 h3{margin-bottom:6px; font-size:1.05em; border-bottom:1px solid #e5dcc0; padding-bottom:4px;}
+.카드{border:1px solid var(--선); border-radius:12px; padding:10px 12px; background:#fffef9;
+  box-shadow:0 2px 8px rgba(120,95,40,.07);}
+.카드 h3{margin-bottom:6px; font-size:1.05em; border-bottom:1px solid #e9dfc2; padding-bottom:4px; color:#5c4a1c;}
 .스탯줄{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:.95em;}
 .역사카드{
-  background:#f3ecd8; border-radius:6px; padding:8px 10px; margin-top:8px; font-size:.92em;
+  background:linear-gradient(#f6efdb,#f1e8cf); border-radius:8px; padding:8px 10px; margin-top:8px; font-size:.92em;
   border-left:4px solid var(--강조);
 }
 #버튼줄{display:flex; gap:8px; flex-wrap:wrap;}
 #버튼줄 button{flex:1; min-width:88px;}
+.단축키안내{font-size:.78em; color:#8a7a55; text-align:center; padding:2px 4px; line-height:1.5;}
 #미리보기 .줄{display:flex; justify-content:space-between; font-size:.93em; padding:1px 0;}
 #미리보기 .합계{font-weight:bold; border-top:1px dashed #b8a97e; margin-top:4px; padding-top:4px; font-size:1.05em;}
 #로그{font-size:.86em; max-height:150px; overflow-y:auto; color:#4a4234;}
-#로그 div{padding:1px 0; border-bottom:1px dotted #e5dcc0;}
+#로그 div{padding:1px 0; border-bottom:1px dotted #e5dcc0; animation:로그등장 .25s ease both;}
+@keyframes 로그등장{from{opacity:0; transform:translateX(-6px);} to{opacity:1; transform:none;}}
 #툴팁{
   position:fixed; display:none; pointer-events:none; z-index:50;
-  background:rgba(30,24,12,.94); color:#f5efe0; padding:8px 12px; border-radius:8px;
-  font-size:.88em; max-width:260px; box-shadow:0 4px 12px rgba(0,0,0,.4);
+  background:rgba(30,24,12,.95); color:#f5efe0; padding:9px 13px; border-radius:10px;
+  font-size:.88em; max-width:270px; box-shadow:0 6px 18px rgba(0,0,0,.45);
+  border:1px solid rgba(243,217,138,.35); backdrop-filter:blur(2px);
 }
 
 /* 헥스 하이라이트 */
-.hex{stroke:#7a6a4a; stroke-width:1; cursor:pointer;}
-.hex.이동가능{stroke:#1d5fbf; stroke-width:3;}
-.hex.공격가능{stroke:#c0392b; stroke-width:3;}
+.hex{stroke:#8a7a55; stroke-width:1; cursor:pointer; transition:filter .15s;}
+.hex:hover{filter:brightness(1.07);}
+.hex.위협덧{pointer-events:none;}
+.hex.이동가능{stroke:#2b5fb0; stroke-width:3; filter:brightness(1.1);}
+.hex.공격가능{stroke:#c0392b; stroke-width:3.5; animation:공격깜빡 1s ease-in-out infinite;}
 .hex.선택칸{stroke:#f1c40f; stroke-width:3.5;}
+@keyframes 공격깜빡{0%,100%{stroke-opacity:1;} 50%{stroke-opacity:.35;}}
 .유닛{cursor:pointer;}
 .유닛.행동끝{opacity:.45;}
+
+/* ---------- 턴 전환 오버레이 ---------- */
+#턴오버레이{position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+  pointer-events:none; z-index:90;}
+#턴오버레이.보임{display:flex;}
+#턴오버레이 .턴글{
+  font-family:"Noto Serif KR",serif; font-size:2.3em; font-weight:900; color:#fff;
+  padding:18px 64px; border-radius:14px; letter-spacing:.1em;
+  background:rgba(43,36,26,.9); border:2px solid rgba(255,255,255,.22);
+  box-shadow:0 14px 44px rgba(0,0,0,.4);
+  animation:턴등장 1s ease both;
+}
+@keyframes 턴등장{
+  0%{opacity:0; transform:translateY(20px) scale(.95);}
+  18%{opacity:1; transform:none;}
+  78%{opacity:1; transform:none;}
+  100%{opacity:0; transform:translateY(-12px);}
+}
+
+/* ---------- 도움말 오버레이 ---------- */
+#도움말오버레이{position:fixed; inset:0; z-index:95; display:none; align-items:center; justify-content:center;
+  background:rgba(30,24,12,.55); padding:16px; backdrop-filter:blur(2px);}
+#도움말오버레이.보임{display:flex;}
+.도움말상자{
+  max-width:580px; width:100%; background:var(--패널); border-radius:16px;
+  border:1px solid #c9b378; box-shadow:var(--그림자); padding:24px 28px;
+  animation:떠오름 .35s ease both; max-height:88vh; overflow-y:auto;
+}
+.도움말상자 h2{color:#6b1f14; margin-bottom:12px; font-family:"Noto Serif KR",serif;}
+.도움단계{display:flex; gap:12px; align-items:flex-start; margin:10px 0; font-size:.96em;}
+.도움번호{
+  flex-shrink:0; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background:var(--강조); color:#fff; font-weight:bold; box-shadow:0 2px 5px rgba(111,87,20,.4);
+}
+.도움말하단{display:flex; align-items:center; gap:14px; margin-top:16px; flex-wrap:wrap;}
+.도움말하단 button{flex:1; min-width:180px;}
+.도움말하단 label{font-size:.88em; color:#6b5b33; white-space:nowrap;}
 
 /* ---------- 결과 화면 ---------- */
 #screen-result{display:none; padding:32px 16px;}
 #screen-result.활성{display:flex; align-items:center; justify-content:center;}
 .결과상자{
-  max-width:760px; width:100%; background:var(--패널);
-  border:3px solid #8a6d1f; border-radius:16px; padding:30px 36px;
-  box-shadow:0 8px 24px rgba(60,40,0,.18);
+  max-width:780px; width:100%; background:var(--패널);
+  border:1px solid #c9b378; border-radius:18px; padding:30px 36px;
+  box-shadow:var(--그림자), 0 0 0 6px rgba(154,123,34,.07);
+  animation:떠오름 .5s ease both;
 }
-.결과상자 h1{font-size:2em; margin-bottom:10px;}
-.결과통계{display:flex; gap:20px; flex-wrap:wrap; margin:14px 0;}
-.통계칸{background:#f3ecd8; border-radius:10px; padding:10px 18px; text-align:center;}
-.통계칸 .수치{font-size:1.6em; font-weight:bold; color:#6b1f14;}
-.학습박스{background:#eef3e2; border-left:5px solid #5a7a2a; padding:12px 16px; border-radius:6px; margin:12px 0;}
-.비교박스{background:#f3ecd8; border-left:5px solid var(--강조); padding:12px 16px; border-radius:6px; margin:12px 0; font-weight:bold;}
+.결과상자 h1{font-size:2em; margin-bottom:4px; font-weight:900;}
+.별점{font-size:2.7em; letter-spacing:.12em; margin:2px 0 8px; color:#ddd0ab; user-select:none;}
+.별점 .별{display:inline-block;}
+.별점 .별.찬{color:#e6a817; text-shadow:0 2px 8px rgba(230,168,23,.55); animation:별팝 .5s cubic-bezier(.2,1.6,.4,1) both;}
+.별점 .별.찬:nth-child(2){animation-delay:.18s;}
+.별점 .별.찬:nth-child(3){animation-delay:.36s;}
+@keyframes 별팝{from{transform:scale(0) rotate(-30deg); opacity:0;} to{transform:scale(1) rotate(0);} }
+.결과통계{display:flex; gap:14px; flex-wrap:wrap; margin:14px 0;}
+.통계칸{
+  background:linear-gradient(#f6efdb,#f1e8cf); border:1px solid #e2d4ab; border-radius:12px;
+  padding:10px 16px; text-align:center; flex:1; min-width:104px;
+  box-shadow:0 2px 6px rgba(120,95,40,.08);
+}
+.통계칸 .수치{font-size:1.5em; font-weight:bold; color:#6b1f14;}
+.통계칸 .수치.작게{font-size:1.05em; line-height:2.1;}
+.학습박스{background:#eef3e2; border-left:5px solid #5a7a2a; padding:12px 16px; border-radius:8px; margin:12px 0;}
+.비교박스{background:linear-gradient(#f6efdb,#f1e8cf); border-left:5px solid var(--강조); padding:12px 16px; border-radius:8px; margin:12px 0; font-weight:bold;}
 
 /* ---------- 초등 고학년 모드: 크게, 뚜렷하게 ---------- */
 body.grade-elem{font-size:18px;}
-body.grade-elem button{padding:12px 20px; border-width:3px;}
+body.grade-elem button{padding:12px 20px; border-width:2px;}
 body.grade-elem #사이드{width:370px;}
 body.grade-elem .hex.이동가능{stroke-width:5;}
 body.grade-elem .hex.공격가능{stroke-width:5;}
+body.grade-elem .단축키안내{display:none;}
 
 /* 좁은 화면(노트북 이하)에서는 사이드바를 아래로 */
 @media (max-width:900px){
   #본문{flex-direction:column; overflow-y:auto;}
-  #사이드{width:100%; border-left:none; border-top:3px solid #cbbb8e;}
+  #사이드{width:100%; border-left:none; border-top:2px solid var(--선);}
   #맵영역 svg{max-height:56vh;}
   #screen-battle{height:auto; min-height:100vh;}
+  .시작본문{padding:22px 20px 0;}
+  #턴오버레이 .턴글{font-size:1.5em; padding:14px 30px;}
+}
+
+/* 움직임을 줄이고 싶은 사용자 배려 */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important; transition-duration:.01ms !important;}
 }
 </style>
 </head>
@@ -154,6 +272,8 @@ body.grade-elem .hex.공격가능{stroke-width:5;}
 <!-- ==================== [1] 시작 화면 ==================== -->
 <div id="screen-start" class="screen 활성">
   <div class="시작상자">
+    <div class="단청띠"></div>
+    <div class="시작본문">
     <h1>귀주대첩 : 강감찬의 요격</h1>
     <div class="부제">1019년 · 제3차 여요전쟁 · 한국사 전투 전략 시뮬레이션</div>
     <div class="브리핑" id="시작브리핑">
@@ -197,7 +317,9 @@ body.grade-elem .hex.공격가능{stroke-width:5;}
       </div>
     </div>
 
+    <div class="기록띠" id="최고기록띠" style="display:none;"></div>
     <button id="btn-start" class="주요">⚔ 전투 시작</button>
+    </div>
   </div>
 </div>
 
@@ -212,7 +334,12 @@ body.grade-elem .hex.공격가능{stroke-width:5;}
     </div>
     <div class="항목">🔵 고려 <span id="ui-고려수">0</span></div>
     <div class="항목">🔴 거란 <span id="ui-거란수">0</span> (섬멸 <span id="ui-섬멸">0</span> / 목표 <span id="ui-목표">0</span>)</div>
-    <div class="항목" id="ui-ai모드" style="margin-left:auto; font-size:.85em;"></div>
+    <div class="항목" style="margin-left:auto;">
+      <span id="ui-바람" title="바람이 고려군 편입니다! 궁수 강화" style="display:none;">🌬</span>
+      <button id="btn-위협" class="미니" title="적이 다음 턴에 닿을 수 있는 범위 표시 (단축키 T)">🔥 위협 범위</button>
+      <button id="btn-소리" class="미니" title="효과음 켜기/끄기">🔊</button>
+    </div>
+    <div class="항목" id="ui-ai모드" style="font-size:.85em;"></div>
   </div>
   <div id="배너"></div>
   <div id="본문">
@@ -236,8 +363,11 @@ body.grade-elem .hex.공격가능{stroke-width:5;}
         <button id="btn-이동">🥾 이동</button>
         <button id="btn-공격">⚔ 공격</button>
         <button id="btn-특수">🛡 지형의 이점</button>
+        <button id="btn-무르기" title="마지막 이동을 취소합니다 (단축키 U)">↩ 무르기</button>
+        <button id="btn-다음유닛" title="아직 행동하지 않은 아군을 선택합니다 (단축키 N)">⏭ 다음 유닛</button>
         <button id="btn-턴종료" class="주요">턴 종료 ▶</button>
       </div>
+      <div class="단축키안내">⌨ <b>N</b> 다음 유닛 · <b>U</b> 무르기 · <b>T</b> 위협 범위 · <b>Enter</b> 턴 종료 · <b>Esc</b> 선택 해제</div>
       <div class="카드">
         <h3>전투 기록</h3>
         <div id="로그"></div>
@@ -250,12 +380,17 @@ body.grade-elem .hex.공격가능{stroke-width:5;}
 <div id="screen-result" class="screen">
   <div class="결과상자">
     <h1 id="결과제목"></h1>
+    <div class="별점" id="결과별점" aria-label="별점"></div>
     <div id="결과메시지"></div>
     <div class="결과통계">
       <div class="통계칸"><div class="수치" id="결과섬멸률">0%</div><div>섬멸률</div></div>
       <div class="통계칸"><div class="수치" id="결과턴수">0</div><div>사용한 턴</div></div>
       <div class="통계칸"><div class="수치" id="결과탈출">0</div><div>탈출한 거란군</div></div>
+      <div class="통계칸"><div class="수치" id="결과가한피해">0</div><div>가한 피해</div></div>
+      <div class="통계칸"><div class="수치" id="결과잃은아군">0</div><div>잃은 아군</div></div>
+      <div class="통계칸"><div class="수치 작게" id="결과MVP">—</div><div>🏅 최고 수훈(MVP)</div></div>
     </div>
+    <div class="기록띠" id="결과기록" style="display:none;"></div>
     <h3>📜 역사 속 귀주대첩</h3>
     <div class="학습박스" id="결과역사"></div>
     <h3>🎓 학습 포인트</h3>
@@ -266,6 +401,24 @@ body.grade-elem .hex.공격가능{stroke-width:5;}
 </div>
 
 <div id="툴팁"></div>
+
+<!-- 턴 전환 연출 -->
+<div id="턴오버레이"><div class="턴글" id="턴오버레이글"></div></div>
+
+<!-- 첫 전투 도움말 -->
+<div id="도움말오버레이">
+  <div class="도움말상자">
+    <h2>⚔ 전투 방법 한눈에 보기</h2>
+    <div class="도움단계"><div class="도움번호">1</div><div><b>아군(파란 원)을 클릭</b>하면 이동할 수 있는 칸(파란 테두리)과 공격할 수 있는 적(빨간 테두리)이 표시됩니다.</div></div>
+    <div class="도움단계"><div class="도움번호">2</div><div><b>창병(창)은 앞에, 궁수(궁)는 뒤에!</b> 창병은 기병에게 1.5배 피해를 주고, 궁수는 멀리서 반격 없이 쏠 수 있어요.</div></div>
+    <div class="도움단계"><div class="도움번호">3</div><div><b>지형이 무기입니다.</b> 산·숲은 기병을 느리게 하고, 하천 위의 적은 방어가 약해집니다. 상단의 <b>🔥 위협 범위</b> 버튼으로 적이 닿을 수 있는 곳을 미리 확인하세요.</div></div>
+    <div class="도움단계"><div class="도움번호">4</div><div><b>포위하면 강해집니다.</b> 여러 방향에서 같은 적을 에워싸면 피해가 +10%씩 늘어나요. 거란군이 북쪽으로 탈출하기 전에 섬멸하세요!</div></div>
+    <div class="도움말하단">
+      <button id="btn-도움말닫기" class="주요">알겠습니다, 출전! ⚔</button>
+      <label><input type="checkbox" id="chk-도움말그만"> 다시 보지 않기</label>
+    </div>
+  </div>
+</div>
 
 <script>
 "use strict";
@@ -282,6 +435,85 @@ body.grade-elem .hex.공격가능{stroke-width:5;}
  * 0. D3 로드 확인 (오프라인이면 D3 CDN이 실패할 수 있음)
  * ---------------------------------------------------------------- */
 const D3있음 = (typeof d3 !== "undefined");
+
+/* ----------------------------------------------------------------
+ * 0-B. 효과음 — Web Audio API로 직접 합성 (외부 파일 불필요, 오프라인 OK)
+ *      🔊 버튼으로 켜고 끌 수 있으며, 설정은 브라우저에 기억됩니다.
+ * ---------------------------------------------------------------- */
+let 오디오ctx = null;
+let 음소거 = false;
+try{ 음소거 = localStorage.getItem("gwiju_mute")==="1"; }catch(e){}
+
+function 오디오준비(){
+  if(!오디오ctx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    오디오ctx = new AC();
+  }
+  if(오디오ctx.state==="suspended") 오디오ctx.resume();
+  return 오디오ctx;
+}
+/* 단음 재생: freq(Hz), dur(초), type(파형), vol(0~1), when(지연), slide(도착 주파수) */
+function 단음(freq,dur,type,vol,when=0,slide=null){
+  const ctx=오디오준비(); if(!ctx) return;
+  const t0=ctx.currentTime+when;
+  const osc=ctx.createOscillator(), g=ctx.createGain();
+  osc.type=type; osc.frequency.setValueAtTime(freq,t0);
+  if(slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20,slide),t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.exponentialRampToValueAtTime(vol,t0+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  osc.connect(g).connect(ctx.destination);
+  osc.start(t0); osc.stop(t0+dur+0.05);
+}
+/* 잡음(타격감용): dur(초), vol, when */
+function 잡음(dur,vol,when=0,filterFreq=800){
+  const ctx=오디오준비(); if(!ctx) return;
+  const t0=ctx.currentTime+when;
+  const len=Math.max(1,Math.floor(ctx.sampleRate*dur));
+  const buf=ctx.createBuffer(1,len,ctx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=ctx.createBufferSource(); src.buffer=buf;
+  const f=ctx.createBiquadFilter(); f.type="bandpass"; f.frequency.value=filterFreq;
+  const g=ctx.createGain(); g.gain.value=vol;
+  src.connect(f).connect(g).connect(ctx.destination);
+  src.start(t0);
+}
+function 효과음(name){
+  if(음소거) return;
+  try{
+    switch(name){
+      case "select":  단음(660,.06,"square",.06); break;
+      case "move":    단음(420,.05,"triangle",.10); 단음(560,.05,"triangle",.10,.06); break;
+      case "attack":  잡음(.12,.22,0,1400); 단음(220,.12,"sawtooth",.12,0,110); break;
+      case "hit":     잡음(.09,.18,0,600); 단음(150,.11,"square",.12); break;
+      case "destroy": 단음(110,.35,"triangle",.22,0,45); 잡음(.3,.25,0,300); break;
+      case "heal":    단음(720,.09,"sine",.10); 단음(950,.12,"sine",.10,.09); break;
+      case "turn":    단음(196,.18,"sine",.16); 단음(147,.22,"sine",.14,.14); break;
+      case "wind":    잡음(.7,.16,0,900); 잡음(.5,.10,.25,1500); break;
+      case "shield":  단음(330,.12,"triangle",.14); 단음(440,.16,"triangle",.12,.1); break;
+      case "escape":  단음(500,.1,"square",.09,0,700); break;
+      case "victory": [523,659,784,1046].forEach((f,i)=>단음(f,.22,"triangle",.16,i*.13)); break;
+      case "defeat":  [392,330,262,196].forEach((f,i)=>단음(f,.28,"sine",.16,i*.16)); break;
+    }
+  }catch(e){ /* 오디오가 막힌 환경에서도 게임은 계속 */ }
+}
+
+/* ----------------------------------------------------------------
+ * 0-C. 최고 기록 — localStorage에 난이도별 별점/섬멸률만 저장
+ *      (API 키 등 민감 정보는 절대 저장하지 않습니다)
+ * ---------------------------------------------------------------- */
+function 기록읽기(){
+  try{ return JSON.parse(localStorage.getItem("gwiju_best")||"{}"); }catch(e){ return {}; }
+}
+function 기록쓰기(diff, rec){
+  try{
+    const all=기록읽기(); all[diff]=rec;
+    localStorage.setItem("gwiju_best", JSON.stringify(all));
+  }catch(e){}
+}
+function 별문자(n){ return "★".repeat(n)+"☆".repeat(Math.max(0,3-n)); }
 
 /* ================================================================
  * 1. 상수 테이블 — 지형 / 유닛 / 상성 / 난이도·학년 설정
@@ -498,6 +730,9 @@ let 공격가능표적 = [];      // 현재 선택 유닛이 때릴 수 있는 �
 let 예약공격 = null;        // 미리보기에서 확인 대기 중인 공격 {attacker, target}
 let 특수기모드 = false;     // '지형의 이점' 대상 선택 중인가
 let 입력잠금 = false;       // AI 턴 진행 중 클릭 방지
+let 무르기정보 = null;      // 마지막 이동 취소용 {u, q, r}
+let 위협표시 = false;       // 적 위협 범위 오버레이 켜짐 여부
+let 턴종료대기 = false;     // 미행동 유닛이 있을 때 턴 종료 재확인 플래그
 
 /* ---------- 게임 상태 생성 ---------- */
 function newGameState(grade, diff){
@@ -544,7 +779,10 @@ function newGameState(grade, diff){
     특수기사용:false,       // 강감찬 '지형의 이점' 1회 제한
     바람활성:false,
     phase:"player",         // "player" | "khitan"
-    끝:false
+    끝:false,
+    /* --- 전투 통계 (결과 화면·MVP 계산용) --- */
+    가한피해:0, 받은피해:0, 고려손실:0,
+    기여:{}                 // 유닛id → {name, dmg} : 고려군 유닛별 누적 피해 기여
   };
 }
 
@@ -700,11 +938,26 @@ function calcDamage(attacker, target, rand){
   return { dmg, dmgMin, dmgMax, 무작위, lines, dist, 반격가능 };
 }
 
+/* 통계 누적: 피해를 준 쪽이 고려군이면 MVP 기여로 기록 */
+function 피해통계(attacker, dmg){
+  if(attacker.side==="goryeo"){
+    G.가한피해 += dmg;
+    const rec = G.기여[attacker.id] || (G.기여[attacker.id]={name:attacker.name, dmg:0});
+    rec.dmg += dmg;
+  } else {
+    G.받은피해 += dmg;
+  }
+}
+
 /* 공격 실행 (반격 포함). 반환값: 로그 문자열 배열 */
 function resolveAttack(attacker, target){
   const logs=[];
   const res = calcDamage(attacker,target,"roll");
   target.hp -= res.dmg;
+  피해통계(attacker, res.dmg);
+  효과음("attack");
+  피해팝업(target.q, target.r, "-"+res.dmg, attacker.side==="goryeo"?"#c0392b":"#7a1f12");
+  히트플래시(target.q, target.r);
   logs.push(`${attacker.name} → ${target.name} : ${res.dmg} 피해` + (포위보너스(attacker,target)>0?" (포위!)":""));
   attacker.attacked = true;
   attacker.moved = true; // 공격하면 그 턴 행동 종료
@@ -717,6 +970,9 @@ function resolveAttack(attacker, target){
     const back = calcDamage(target,attacker,"roll");
     const bd = Math.ceil(back.dmg*0.85); // 반격은 85% 위력 (수세 페널티)
     attacker.hp -= bd;
+    피해통계(target, bd);
+    효과음("hit");
+    피해팝업(attacker.q, attacker.r, "-"+bd, "#b8860b");
     logs.push(`↩ ${target.name}의 반격 : ${bd} 피해`);
     if(attacker.hp<=0){
       logs.push(`💥 ${attacker.name} 격파!`);
@@ -730,7 +986,9 @@ function resolveAttack(attacker, target){
 
 /* 유닛 제거 (격파/탈출) — 사기·승패에 연쇄 반영 */
 function removeUnit(u, why){
+  if(why==="killed"){ 효과음("destroy"); 피해팝업(u.q,u.r,"💥","#5a3d10"); }
   G.units = G.units.filter(x=>x!==u);
+  if(u.side==="goryeo" && why==="killed") G.고려손실++;
   if(u.side==="khitan"){
     if(why==="killed"){
       G.섬멸수++;
@@ -741,6 +999,7 @@ function removeUnit(u, why){
       }
     } else if(why==="escaped"){
       G.탈출수++;
+      효과음("escape");
     }
   }
   checkVictory();
@@ -779,7 +1038,7 @@ function 턴제한검사(){
 /* ================================================================
  * 8. D3 렌더링 — 헥스 맵 + 유닛
  * ================================================================ */
-let svg, 지형레이어, 유닛레이어;
+let svg, 지형레이어, 위협레이어, 유닛레이어, 이펙트레이어;
 
 function initMap(){
   svg = d3.select("#맵svg");
@@ -796,7 +1055,15 @@ function initMap(){
   svg.attr("viewBox", `${minX-pad} ${minY-pad-14} ${maxX-minX+2*pad} ${maxY-minY+2*pad+14}`)
      .attr("preserveAspectRatio","xMidYMid meet");
 
+  /* 유닛에 살짝 그림자를 주는 SVG 필터 */
+  const defs = svg.append("defs");
+  const flt = defs.append("filter").attr("id","유닛그림자")
+    .attr("x","-40%").attr("y","-40%").attr("width","180%").attr("height","180%");
+  flt.append("feDropShadow").attr("dx",0).attr("dy",1.6).attr("stdDeviation",1.6)
+     .attr("flood-color","#3a2c10").attr("flood-opacity",0.45);
+
   지형레이어 = svg.append("g");
+  위협레이어 = svg.append("g").attr("pointer-events","none");
   /* 북쪽(탈출)/남쪽(진영) 표시 */
   svg.append("text").attr("x",(minX+maxX)/2).attr("y",minY-pad+4)
      .attr("text-anchor","middle").attr("font-size",13).attr("fill","#8a2b1c").attr("font-weight","bold")
@@ -805,6 +1072,7 @@ function initMap(){
      .attr("text-anchor","middle").attr("font-size",13).attr("fill","#1d5fbf").attr("font-weight","bold")
      .text("⬇ 남쪽 — 고려 진영 (귀주성)");
   유닛레이어 = svg.append("g");
+  이펙트레이어 = svg.append("g").attr("pointer-events","none");
 
   /* 지형 헥스 그리기 */
   const arr=[...G.hexes.values()];
@@ -825,28 +1093,47 @@ function initMap(){
       if(아이콘) g.append("text").attr("x",x).attr("y",y+HEX_SIZE*0.62)
         .attr("text-anchor","middle").attr("font-size",HEX_SIZE*0.42)
         .attr("pointer-events","none").attr("opacity",.75).text(아이콘);
+      /* 북쪽 0행의 통로(평지·도로)에 탈출구 깃발 표시 — 막아야 할 길목! */
+      if(h.row===0 && (h.terrain.id==="P" || h.terrain.id==="D")){
+        g.append("text").attr("x",x).attr("y",y-HEX_SIZE*0.34)
+          .attr("text-anchor","middle").attr("font-size",HEX_SIZE*0.4)
+          .attr("pointer-events","none").attr("fill","#8a2b1c").text("⚑");
+      }
     });
   renderUnits();
 }
 
-/* 유닛 레이어는 매번 다시 그림 (상태 단순화) */
+/* 유닛 레이어 — id 기반 데이터 조인으로 이동을 부드럽게 애니메이션 */
 function renderUnits(){
-  유닛레이어.selectAll("*").remove();
   const R = HEX_SIZE*0.52;
-  G.units.forEach(u=>{
-    const {x,y}=axialToPixel(u.q,u.r);
-    const 끝 = (u.side==="goryeo" && u.attacked);
-    const g = 유닛레이어.append("g")
-      .attr("class","유닛"+(끝?" 행동끝":""))
-      .attr("transform",`translate(${x},${y})`)
-      .on("click",(ev)=>{ ev.stopPropagation(); onUnitClick(u); })
-      .on("mousemove",(ev)=>showTooltip(ev, hexOf(u), u))
-      .on("mouseleave", hideTooltip);
+  const sel = 유닛레이어.selectAll("g.유닛").data(G.units, u=>u.id);
+
+  /* 사라지는 유닛(격파/탈출): 스르르 사라지는 연출
+   * (인라인 style은 CSS의 .행동끝 투명도보다 우선하므로 확실히 0까지 사라짐) */
+  sel.exit().interrupt().transition().duration(380).ease(d3.easeCubicOut)
+     .style("opacity",0).remove();
+
+  /* 새로 등장하는 유닛 */
+  const enter = sel.enter().append("g")
+    .attr("class","유닛")
+    .attr("transform",u=>{ const {x,y}=axialToPixel(u.q,u.r); return `translate(${x},${y})`; })
+    .attr("opacity",0)
+    .on("click",(ev,u)=>{ ev.stopPropagation(); onUnitClick(u); })
+    .on("mousemove",(ev,u)=>showTooltip(ev, hexOf(u), u))
+    .on("mouseleave", hideTooltip);
+
+  const merged = enter.merge(sel);
+
+  /* 내용물은 매번 다시 그림 (상태 단순화), 위치·투명도만 전환 애니메이션 */
+  merged.each(function(u){
+    const g = d3.select(this);
+    g.selectAll("*").remove();
     /* 본체: 진영 색 원 + 지휘관은 금테 */
     g.append("circle").attr("r",R)
       .attr("fill", u.side==="goryeo" ? "var(--고려색)" : "var(--거란색)")
       .attr("stroke", u.commander ? "#f1c40f" : "#fff")
-      .attr("stroke-width", u.commander?3.5:2);
+      .attr("stroke-width", u.commander?3.5:2)
+      .attr("filter","url(#유닛그림자)");
     /* 병종 글자 아이콘 (색만으로 구분하지 않기) */
     g.append("text").attr("y",4).attr("text-anchor","middle")
       .attr("font-size",R*0.95).attr("fill","#fff").attr("font-weight","bold")
@@ -865,7 +1152,76 @@ function renderUnits(){
     if(선택유닛===u) g.append("circle").attr("r",R+4).attr("fill","none")
       .attr("stroke","#f1c40f").attr("stroke-width",3).attr("stroke-dasharray","5 3");
   });
+
+  /* CSS의 .행동끝 투명도가 우선하도록 인라인 style이 아닌 attribute로 애니메이션 */
+  merged.classed("행동끝", u=>u.side==="goryeo" && u.attacked)
+    .interrupt()
+    .transition().duration(260).ease(d3.easeCubicOut)
+    .attr("opacity",1)
+    .attr("transform",u=>{ const {x,y}=axialToPixel(u.q,u.r); return `translate(${x},${y})`; });
+
+  if(위협표시) 위협그리기();
   updateTopBar();
+}
+
+/* ---------- 전투 이펙트 (피해 숫자 · 타격 섬광) ---------- */
+function 피해팝업(q,r,text,color){
+  if(!이펙트레이어) return;
+  const {x,y}=axialToPixel(q,r);
+  이펙트레이어.append("text")
+    .attr("x",x).attr("y",y-HEX_SIZE*0.5)
+    .attr("text-anchor","middle").attr("font-size",HEX_SIZE*0.56).attr("font-weight","bold")
+    .attr("fill",color).attr("stroke","#fffdf4").attr("stroke-width",3).attr("paint-order","stroke")
+    .style("opacity",1).text(text)
+    .transition().duration(950).ease(d3.easeCubicOut)
+    .attr("y", y-HEX_SIZE*1.7).style("opacity",0).remove();
+}
+function 히트플래시(q,r){
+  if(!이펙트레이어) return;
+  const {x,y}=axialToPixel(q,r);
+  이펙트레이어.append("circle")
+    .attr("cx",x).attr("cy",y).attr("r",HEX_SIZE*0.3)
+    .attr("fill","none").attr("stroke","#e74c3c").attr("stroke-width",4).style("opacity",.9)
+    .transition().duration(420).ease(d3.easeCubicOut)
+    .attr("r",HEX_SIZE*0.95).style("opacity",0).remove();
+}
+
+/* ---------- 적 위협 범위 오버레이 ----------
+ * 각 거란 유닛이 "다음 턴에 이동 + 공격으로 닿을 수 있는" 모든 칸을 표시.
+ * 궁수를 어디에 두면 안전한지 스스로 판단하게 하는 학습 장치입니다. */
+function 위협칸계산(){
+  const set = new Set();
+  for(const u of aliveUnits("khitan")){
+    if(지침(u)) continue;
+    const posList = [{q:u.q, r:u.r}];
+    reachableHexes(u).forEach((cost,key)=>{
+      const [q,r]=key.split(",").map(Number);
+      posList.push({q,r});
+    });
+    for(const pos of posList){
+      let rg = u.range;
+      if(u.typeId==="k_horse"){
+        const h = G.hexes.get(hexKey(pos.q,pos.r));
+        rg = Math.max(1, u.range + h.terrain.rangeMod);
+      }
+      G.hexes.forEach(h=>{
+        if(hexDist(pos,h)<=rg) set.add(hexKey(h.q,h.r));
+      });
+    }
+  }
+  return set;
+}
+function 위협그리기(){
+  위협레이어.selectAll("*").remove();
+  if(!위협표시 || !G || G.끝) return;
+  const set = 위협칸계산();
+  set.forEach(key=>{
+    const [q,r]=key.split(",").map(Number);
+    const {x,y}=axialToPixel(q,r);
+    위협레이어.append("polygon")
+      .attr("points", hexCorners(x,y).map(p=>p.join(",")).join(" "))
+      .attr("fill","rgba(192,57,43,.20)").attr("stroke","none");
+  });
 }
 
 /* 사기 붕괴 시 체력 절반 이하 거란 유닛은 지쳐서 행동 불가 */
@@ -943,11 +1299,14 @@ function addLog(msg){
 function onUnitClick(u){
   if(입력잠금 || G.끝) return;
   hideTooltip();
+  턴종료대기=false;
 
   /* '지형의 이점' 대상 선택 중 */
   if(특수기모드){
     if(u.side==="goryeo"){
       u.방어강화=true; G.특수기사용=true; 특수기모드=false;
+      효과음("shield");
+      피해팝업(u.q,u.r,"🛡","#1c4285");
       addLog(`🛡 강감찬: "${u.name}, 지형을 등지고 버텨라!" (한 턴간 방어 ×2)`);
       showBanner("🛡 지형의 이점! "+u.name+"의 방어가 한 턴간 크게 오릅니다.");
       renderUnits(); refreshHighlights(); updateTopBar();
@@ -964,6 +1323,7 @@ function onUnitClick(u){
 
   /* 유닛 선택 (적 유닛도 정보 열람 가능) */
   선택유닛=u; 예약공격=null;
+  효과음("select");
   document.getElementById("미리보기").style.display="none";
   showUnitCard(u);
   if(u.side==="goryeo" && !u.attacked){
@@ -975,11 +1335,14 @@ function onUnitClick(u){
 
 function onHexClick(hex){
   if(입력잠금 || G.끝) return;
+  턴종료대기=false;
   const occ=unitAt(hex.q,hex.r);
   if(occ){ onUnitClick(occ); return; }
   /* 빈 칸: 선택 유닛 이동 */
   if(선택유닛 && 선택유닛.side==="goryeo" && !선택유닛.moved && 이동가능칸.has(hexKey(hex.q,hex.r))){
+    무르기정보={ u:선택유닛, q:선택유닛.q, r:선택유닛.r }; // 이동 전 위치 기억 (무르기용)
     선택유닛.q=hex.q; 선택유닛.r=hex.r; 선택유닛.moved=true;
+    효과음("move");
     이동가능칸=new Map();
     공격가능표적=findTargets(선택유닛); // 이동 후 공격 가능
     addLog(`${선택유닛.name} 이동 → ${hex.terrain.name}`);
@@ -1032,6 +1395,7 @@ document.getElementById("btn-공격실행").addEventListener("click",()=>{
   if(!예약공격 || G.끝) return;
   const {attacker,target}=예약공격;
   예약공격=null;
+  무르기정보=null; // 공격했으면 이동을 되돌릴 수 없음
   document.getElementById("미리보기").style.display="none";
   resolveAttack(attacker,target).forEach(addLog);
   공격가능표적=[]; 이동가능칸=new Map();
@@ -1063,12 +1427,98 @@ document.getElementById("btn-특수").addEventListener("click",()=>{
   showBanner("🛡 방어를 크게 올릴 아군 유닛을 클릭하세요. (강감찬 특수 지휘 — 전투당 1회)");
 });
 
+/* [무르기] — 마지막 이동을 취소 (공격 전까지만 가능) */
+function 무르기(){
+  if(입력잠금 || !G || G.끝) return;
+  if(!무르기정보 || !G.units.includes(무르기정보.u) || 무르기정보.u.attacked || !무르기정보.u.moved){
+    showBanner("되돌릴 이동이 없습니다. (공격 전의 마지막 이동만 무를 수 있어요)");
+    return;
+  }
+  const u=무르기정보.u;
+  u.q=무르기정보.q; u.r=무르기정보.r; u.moved=false;
+  무르기정보=null;
+  효과음("move");
+  선택유닛=u;
+  이동가능칸=reachableHexes(u);
+  공격가능표적=findTargets(u);
+  addLog(`↩ ${u.name}의 이동을 취소했습니다.`);
+  renderUnits(); refreshHighlights(); showUnitCard(u);
+}
+document.getElementById("btn-무르기").addEventListener("click",무르기);
+
+/* [다음 유닛] — 아직 행동하지 않은 아군을 차례로 선택 */
+function 다음유닛(){
+  if(입력잠금 || !G || G.끝) return;
+  const 대기=aliveUnits("goryeo").filter(u=>!u.attacked && (!u.moved || findTargets(u).length>0));
+  if(!대기.length){ showBanner("모든 아군이 행동을 마쳤습니다. 턴을 종료하세요!"); return; }
+  const i=대기.indexOf(선택유닛);
+  onUnitClick(대기[(i+1) % 대기.length]);
+}
+document.getElementById("btn-다음유닛").addEventListener("click",다음유닛);
+
+/* [위협 범위] — 적이 다음 턴에 닿을 수 있는 칸 표시 토글 */
+function 위협토글(){
+  if(!G) return;
+  위협표시=!위협표시;
+  document.getElementById("btn-위협").classList.toggle("켜짐",위협표시);
+  위협그리기();
+  if(위협표시) showBanner("🔥 붉게 물든 칸 = 거란군이 다음 턴에 공격할 수 있는 범위입니다. 궁수를 안전한 곳에!");
+}
+document.getElementById("btn-위협").addEventListener("click",위협토글);
+
+/* [소리] — 효과음 켜기/끄기 (설정은 브라우저에 기억) */
+function 소리버튼갱신(){
+  document.getElementById("btn-소리").textContent = 음소거 ? "🔇" : "🔊";
+}
+document.getElementById("btn-소리").addEventListener("click",()=>{
+  음소거=!음소거;
+  try{ localStorage.setItem("gwiju_mute", 음소거?"1":"0"); }catch(e){}
+  소리버튼갱신();
+  if(!음소거) 효과음("select");
+});
+소리버튼갱신();
+
+/* ---------- 키보드 단축키 ---------- */
+document.addEventListener("keydown",(ev)=>{
+  if(!document.getElementById("screen-battle").classList.contains("활성")) return;
+  if(document.getElementById("도움말오버레이").classList.contains("보임")) return;
+  if(!G || G.끝 || 입력잠금) return;
+  switch(ev.key){
+    case "n": case "N": case "Tab":
+      ev.preventDefault(); 다음유닛(); break;
+    case "u": case "U":
+      ev.preventDefault(); 무르기(); break;
+    case "t": case "T":
+      ev.preventDefault(); 위협토글(); break;
+    case "Enter": case "e": case "E":
+      ev.preventDefault();
+      if(예약공격) document.getElementById("btn-공격실행").click(); // 미리보기 중이면 공격 확정
+      else document.getElementById("btn-턴종료").click();
+      break;
+    case "Escape":
+      ev.preventDefault();
+      선택유닛=null; 예약공격=null; 특수기모드=false;
+      이동가능칸=new Map(); 공격가능표적=[];
+      document.getElementById("미리보기").style.display="none";
+      renderUnits(); refreshHighlights();
+      break;
+  }
+});
+
 /* ================================================================
  * 10. 턴 진행
  * ================================================================ */
 document.getElementById("btn-턴종료").addEventListener("click", async ()=>{
   if(입력잠금 || G.끝) return;
-  선택유닛=null; 예약공격=null; 특수기모드=false;
+  /* 실수 방지: 아직 행동하지 않은 아군이 있으면 한 번 더 확인 */
+  const 미행동 = aliveUnits("goryeo").filter(u=>!u.moved && !u.attacked).length;
+  if(미행동>0 && !턴종료대기){
+    턴종료대기=true;
+    showBanner(`⚠ 아직 행동하지 않은 아군이 ${미행동}기 있습니다. 그래도 끝내려면 [턴 종료]를 한 번 더 누르세요.`);
+    return;
+  }
+  턴종료대기=false;
+  선택유닛=null; 예약공격=null; 특수기모드=false; 무르기정보=null;
   이동가능칸=new Map(); 공격가능표적=[];
   document.getElementById("미리보기").style.display="none";
   refreshHighlights(); renderUnits();
@@ -1077,10 +1527,25 @@ document.getElementById("btn-턴종료").addEventListener("click", async ()=>{
 
 const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
 
+/* ---------- 턴 전환 연출 ---------- */
+async function 턴연출(text, color){
+  const ov=document.getElementById("턴오버레이");
+  const 글=document.getElementById("턴오버레이글");
+  글.textContent=text;
+  글.style.borderColor = color || "rgba(255,255,255,.22)";
+  ov.classList.remove("보임");
+  void ov.offsetWidth;              // 애니메이션 재시작 트릭
+  ov.classList.add("보임");
+  효과음("turn");
+  await sleep(950);
+  ov.classList.remove("보임");
+}
+
 /* ---------- 거란(AI) 턴 ---------- */
 async function khitanPhase(){
   입력잠금=true; G.phase="khitan";
   document.getElementById("btn-턴종료").disabled=true;
+  await 턴연출("거란군의 차례","#b8402f");
 
   /* 성 위 거란 유닛 회복 (사실상 없음이지만 규칙 일관성) */
   aliveUnits("khitan").forEach(u=>{
@@ -1125,13 +1590,19 @@ async function khitanPhase(){
     if(u.side==="goryeo"){
       u.moved=false; u.attacked=false; u.방어강화=false;
       const h=hexOf(u).terrain;
-      if(h.heal){ u.hp=Math.min(u.maxHp,u.hp+h.heal); }
+      if(h.heal && u.hp<u.maxHp){
+        u.hp=Math.min(u.maxHp,u.hp+h.heal);
+        피해팝업(u.q,u.r,"+"+h.heal,"#27ae60");
+        효과음("heal");
+      }
     } else { u.moved=false; u.attacked=false; }
   });
 
   /* 바람 이벤트 (중·고등, 특정 턴) — 귀주의 바람 기록 재현 */
   G.바람활성 = (G.gc.바람이벤트 && G.턴===바람턴);
+  document.getElementById("ui-바람").style.display = G.바람활성 ? "inline" : "none";
   if(G.바람활성){
+    효과음("wind");
     showBanner("🌬 바람의 방향이 바뀌었다! 이번 턴 고려 궁수의 사거리 +1, 공격 ×1.3 (실제 귀주대첩의 기록입니다)");
     addLog("🌬 바람이 거란군 쪽으로 몰아칩니다! (궁수 강화)");
   }
@@ -1139,6 +1610,7 @@ async function khitanPhase(){
   addLog(`===== ${G.턴}턴 — 고려군 차례 =====`);
   document.getElementById("btn-턴종료").disabled=false;
   입력잠금=false;
+  턴연출(`${G.턴}턴 — 고려군의 차례`,"#2b5fb0"); // 기다리지 않음 (연출 중에도 조작 가능)
   renderUnits(); refreshHighlights();
 }
 
@@ -1379,6 +1851,16 @@ function showScreen(id){
 function refreshStartDesc(){
   document.getElementById("grade-desc").textContent = GRADE_CFG[document.getElementById("sel-grade").value].설명;
   document.getElementById("diff-desc").textContent  = DIFF_CFG[document.getElementById("sel-diff").value].설명;
+  /* 선택한 난이도의 최고 기록 표시 */
+  const diff=document.getElementById("sel-diff").value;
+  const rec=기록읽기()[diff];
+  const 띠=document.getElementById("최고기록띠");
+  if(rec){
+    띠.style.display="block";
+    띠.textContent=`🏅 나의 최고 기록 (${DIFF_CFG[diff].label}) — ${별문자(rec.별)} · 섬멸률 ${rec.섬멸률}%`;
+  } else {
+    띠.style.display="none";
+  }
 }
 document.getElementById("sel-grade").addEventListener("change",refreshStartDesc);
 document.getElementById("sel-diff").addEventListener("change",refreshStartDesc);
@@ -1405,6 +1887,9 @@ function startBattle(grade,diff){
   G=newGameState(grade,diff);
   document.body.classList.toggle("grade-elem", grade==="elem");
   선택유닛=null; 이동가능칸=new Map(); 공격가능표적=[]; 예약공격=null; 특수기모드=false; 입력잠금=false;
+  무르기정보=null; 위협표시=false; 턴종료대기=false;
+  document.getElementById("btn-위협").classList.remove("켜짐");
+  document.getElementById("ui-바람").style.display="none";
   document.getElementById("로그").innerHTML="";
   document.getElementById("미리보기").style.display="none";
   document.getElementById("배너").style.display="none";
@@ -1418,7 +1903,20 @@ function startBattle(grade,diff){
     ? "아군(파란색) 병사를 눌러 보세요! 파란 칸으로 이동하고, 빨간 칸의 적을 공격할 수 있어요. 창병(창)을 앞에, 궁수(궁)를 뒤에 세우는 게 비법!"
     : "거란군이 북쪽으로 탈출하기 전에 요격하세요. 하천의 여울(얕은 목)과 북쪽 골짜기가 길목입니다.";
   showBanner("⚔ 전투 시작! "+인사);
+  /* 첫 전투 도움말 ("다시 보지 않기" 전까지 표시) */
+  let 도움말끄기=false;
+  try{ 도움말끄기 = localStorage.getItem("gwiju_help_off")==="1"; }catch(e){}
+  if(!도움말끄기) document.getElementById("도움말오버레이").classList.add("보임");
 }
+
+/* 도움말 오버레이 닫기 */
+document.getElementById("btn-도움말닫기").addEventListener("click",()=>{
+  document.getElementById("도움말오버레이").classList.remove("보임");
+  if(document.getElementById("chk-도움말그만").checked){
+    try{ localStorage.setItem("gwiju_help_off","1"); }catch(e){}
+  }
+  효과음("select");
+});
 
 /* ---------- 결과/복기 화면 ---------- */
 function endBattle(승리, 사유){
@@ -1427,7 +1925,16 @@ function endBattle(승리, 사유){
   const 섬멸률 = Math.round(100*G.섬멸수/G.거란초기수);
   const 사용턴 = Math.min(G.턴,G.제한턴);
 
+  /* 별점: 승리 1★ + 섬멸률 85% 이상 1★ + 아군 손실 1기 이하 1★ */
+  const 별 = 승리 ? 1 + (섬멸률>=85?1:0) + (G.고려손실<=1?1:0) : 0;
+
+  /* 최고 기록 갱신 판단 (난이도별) */
+  const 이전기록 = 기록읽기()[G.diff];
+  const 신기록 = 승리 && (!이전기록 || 별>이전기록.별 || (별===이전기록.별 && 섬멸률>이전기록.섬멸률));
+  if(신기록) 기록쓰기(G.diff, {별, 섬멸률});
+
   setTimeout(()=>{
+    효과음(승리?"victory":"defeat");
     showScreen("screen-result");
     const 제목=document.getElementById("결과제목");
     const 메시지=document.getElementById("결과메시지");
@@ -1443,9 +1950,28 @@ function endBattle(승리, 사유){
         : "다음 전투를 위한 조언: 여울과 골짜기 같은 길목을 먼저 선점하고, 기병으로 퇴로를 끊은 뒤 포위해 보세요.";
       메시지.innerHTML=`<p>${사유}</p><p style="margin-top:6px;">${격려}</p>`;
     }
+    /* 별점 연출 */
+    document.getElementById("결과별점").innerHTML =
+      [1,2,3].map(i=>`<span class="별${i<=별?" 찬":""}">★</span>`).join("");
+    /* 전투 통계 + MVP */
     document.getElementById("결과섬멸률").textContent=섬멸률+"%";
     document.getElementById("결과턴수").textContent=사용턴;
     document.getElementById("결과탈출").textContent=G.탈출수+"기";
+    document.getElementById("결과가한피해").textContent=G.가한피해;
+    document.getElementById("결과잃은아군").textContent=G.고려손실+"기";
+    const mvp = Object.values(G.기여).sort((a,b)=>b.dmg-a.dmg)[0];
+    document.getElementById("결과MVP").textContent = mvp ? `${mvp.name} (${mvp.dmg} 피해)` : "—";
+    /* 기록 띠 */
+    const 기록띠=document.getElementById("결과기록");
+    if(신기록){
+      기록띠.style.display="block";
+      기록띠.textContent=`🏅 신기록! ${DIFF_CFG[G.diff].label} 난이도 최고 기록 — ${별문자(별)} · 섬멸률 ${섬멸률}%`;
+    } else if(이전기록){
+      기록띠.style.display="block";
+      기록띠.textContent=`🏅 나의 최고 기록 (${DIFF_CFG[G.diff].label}) — ${별문자(이전기록.별)} · 섬멸률 ${이전기록.섬멸률}%`;
+    } else {
+      기록띠.style.display="none";
+    }
     document.getElementById("결과역사").textContent=BATTLE.history.summary;
     document.getElementById("결과학습").innerHTML =
       `<b>① 병종 상성</b> — 창병의 밀집 대형은 기병 돌격을 꺾습니다(×1.5). 궁수는 창병 뒤에서 안전하게 화력을 퍼부었죠.<br>`+
@@ -1464,6 +1990,7 @@ function endBattle(승리, 사유){
 document.getElementById("btn-다시").addEventListener("click",()=>{
   showScreen("screen-start");
   document.body.classList.remove("grade-elem");
+  refreshStartDesc(); // 방금 세운 신기록을 시작 화면에 반영
 });
 </script>
 </body>
