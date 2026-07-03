@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>귀주대첩: 강감찬의 요격</title>
+<!-- 외부 의존성은 D3.js 하나뿐입니다. 인터넷이 없어도 게임 자체(로컬 AI)는 동작하도록
+     D3 로드 실패 시를 대비해 아래에서 로드 여부를 확인하고 안내합니다. -->
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+/* ============================================================
+   스타일 (CSS)
+   - .grade-elem : 초등 고학년 모드에서 글씨/버튼을 크게
+   - 색만으로 구분하지 않도록 유닛에 글자 아이콘을 함께 표시
+   ============================================================ */
+:root{
+  --고려색:#1d5fbf;      /* 고려군 파랑 */
+  --거란색:#c0392b;      /* 거란군 빨강 */
+  --바탕:#f5efe0;        /* 한지 느낌 배경 */
+  --먹:#2b2620;          /* 글자색 */
+  --강조:#8a6d1f;
+  --패널:#fffdf6;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{
+  font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  background:var(--바탕); color:var(--먹); font-size:15px; line-height:1.55;
+}
+h1,h2,h3{line-height:1.3;}
+button{
+  font-family:inherit; font-size:1em; cursor:pointer;
+  border:2px solid var(--먹); border-radius:8px; background:#fff;
+  padding:8px 16px; transition:transform .06s, background .15s;
+}
+button:hover{background:#f0e6c8;}
+button:active{transform:scale(.97);}
+button:disabled{opacity:.4; cursor:not-allowed;}
+button.주요{background:var(--강조); color:#fff; border-color:#5f4a12; font-weight:bold;}
+button.주요:hover{background:#a3831f;}
+select,input[type=text],input[type=password]{
+  font-family:inherit; font-size:1em; padding:6px 10px;
+  border:2px solid #b8a97e; border-radius:6px; background:#fff;
+}
+.screen{display:none; min-height:100vh;}
+.screen.활성{display:block;}
+
+/* ---------- 시작 화면 ---------- */
+#screen-start{display:none; padding:32px 16px;}
+#screen-start.활성{display:flex; align-items:center; justify-content:center;}
+.시작상자{
+  max-width:720px; width:100%; background:var(--패널);
+  border:3px solid #8a6d1f; border-radius:16px; padding:32px 36px;
+  box-shadow:0 8px 24px rgba(60,40,0,.18);
+}
+.시작상자 h1{font-size:2.1em; margin-bottom:4px; color:#6b1f14;}
+.부제{color:#6b5b33; margin-bottom:16px; font-weight:bold;}
+.브리핑{
+  background:#f3ecd8; border-left:5px solid var(--강조);
+  padding:12px 16px; border-radius:6px; margin-bottom:20px;
+}
+.선택줄{display:flex; align-items:center; gap:12px; margin:12px 0; flex-wrap:wrap;}
+.선택줄 label{font-weight:bold; min-width:110px;}
+.api박스{
+  border:2px dashed #b8a97e; border-radius:10px; padding:12px 14px; margin:16px 0;
+  background:#faf6ea;
+}
+.api박스 .안내{font-size:.86em; color:#6b5b33; margin-top:8px;}
+#btn-start{width:100%; margin-top:12px; font-size:1.25em; padding:14px;}
+
+/* ---------- 전투 화면 ---------- */
+#screen-battle{display:none; flex-direction:column; height:100vh;}
+#screen-battle.활성{display:flex;}
+#상단바{
+  display:flex; align-items:center; gap:18px; flex-wrap:wrap;
+  padding:8px 16px; background:#3a2f22; color:#f5efe0;
+}
+#상단바 .항목{display:flex; align-items:center; gap:8px; white-space:nowrap;}
+.게이지틀{
+  width:150px; height:16px; background:#1e180f; border-radius:8px; overflow:hidden;
+  border:1px solid #7a6a4a;
+}
+.게이지막대{height:100%; background:linear-gradient(90deg,#e67e22,#c0392b); width:100%; transition:width .4s;}
+#배너{
+  display:none; padding:8px 16px; text-align:center; font-weight:bold;
+  background:#fdeecb; border-bottom:2px solid var(--강조); color:#6b4a00;
+}
+#본문{display:flex; flex:1; min-height:0;}
+#맵영역{flex:1; min-width:0; display:flex; align-items:center; justify-content:center; padding:6px;}
+#맵영역 svg{width:100%; height:100%; max-height:calc(100vh - 120px);}
+#사이드{
+  width:330px; flex-shrink:0; overflow-y:auto; background:var(--패널);
+  border-left:3px solid #cbbb8e; padding:12px; display:flex; flex-direction:column; gap:10px;
+}
+.카드{border:2px solid #cbbb8e; border-radius:10px; padding:10px 12px; background:#fff;}
+.카드 h3{margin-bottom:6px; font-size:1.05em; border-bottom:1px solid #e5dcc0; padding-bottom:4px;}
+.스탯줄{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:.95em;}
+.역사카드{
+  background:#f3ecd8; border-radius:6px; padding:8px 10px; margin-top:8px; font-size:.92em;
+  border-left:4px solid var(--강조);
+}
+#버튼줄{display:flex; gap:8px; flex-wrap:wrap;}
+#버튼줄 button{flex:1; min-width:88px;}
+#미리보기 .줄{display:flex; justify-content:space-between; font-size:.93em; padding:1px 0;}
+#미리보기 .합계{font-weight:bold; border-top:1px dashed #b8a97e; margin-top:4px; padding-top:4px; font-size:1.05em;}
+#로그{font-size:.86em; max-height:150px; overflow-y:auto; color:#4a4234;}
+#로그 div{padding:1px 0; border-bottom:1px dotted #e5dcc0;}
+#툴팁{
+  position:fixed; display:none; pointer-events:none; z-index:50;
+  background:rgba(30,24,12,.94); color:#f5efe0; padding:8px 12px; border-radius:8px;
+  font-size:.88em; max-width:260px; box-shadow:0 4px 12px rgba(0,0,0,.4);
+}
+
+/* 헥스 하이라이트 */
+.hex{stroke:#7a6a4a; stroke-width:1; cursor:pointer;}
+.hex.이동가능{stroke:#1d5fbf; stroke-width:3;}
+.hex.공격가능{stroke:#c0392b; stroke-width:3;}
+.hex.선택칸{stroke:#f1c40f; stroke-width:3.5;}
+.유닛{cursor:pointer;}
+.유닛.행동끝{opacity:.45;}
+
+/* ---------- 결과 화면 ---------- */
+#screen-result{display:none; padding:32px 16px;}
+#screen-result.활성{display:flex; align-items:center; justify-content:center;}
+.결과상자{
+  max-width:760px; width:100%; background:var(--패널);
+  border:3px solid #8a6d1f; border-radius:16px; padding:30px 36px;
+  box-shadow:0 8px 24px rgba(60,40,0,.18);
+}
+.결과상자 h1{font-size:2em; margin-bottom:10px;}
+.결과통계{display:flex; gap:20px; flex-wrap:wrap; margin:14px 0;}
+.통계칸{background:#f3ecd8; border-radius:10px; padding:10px 18px; text-align:center;}
+.통계칸 .수치{font-size:1.6em; font-weight:bold; color:#6b1f14;}
+.학습박스{background:#eef3e2; border-left:5px solid #5a7a2a; padding:12px 16px; border-radius:6px; margin:12px 0;}
+.비교박스{background:#f3ecd8; border-left:5px solid var(--강조); padding:12px 16px; border-radius:6px; margin:12px 0; font-weight:bold;}
+
+/* ---------- 초등 고학년 모드: 크게, 뚜렷하게 ---------- */
+body.grade-elem{font-size:18px;}
+body.grade-elem button{padding:12px 20px; border-width:3px;}
+body.grade-elem #사이드{width:370px;}
+body.grade-elem .hex.이동가능{stroke-width:5;}
+body.grade-elem .hex.공격가능{stroke-width:5;}
+
+/* 좁은 화면(노트북 이하)에서는 사이드바를 아래로 */
+@media (max-width:900px){
+  #본문{flex-direction:column; overflow-y:auto;}
+  #사이드{width:100%; border-left:none; border-top:3px solid #cbbb8e;}
+  #맵영역 svg{max-height:56vh;}
+  #screen-battle{height:auto; min-height:100vh;}
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== [1] 시작 화면 ==================== -->
+<div id="screen-start" class="screen 활성">
+  <div class="시작상자">
+    <h1>귀주대첩 : 강감찬의 요격</h1>
+    <div class="부제">1019년 · 제3차 여요전쟁 · 한국사 전투 전략 시뮬레이션</div>
+    <div class="브리핑" id="시작브리핑">
+      1019년, 개경 함락에 실패한 거란(요)의 10만 대군이 지친 몸으로 북쪽 국경을 향해 퇴각하고 있습니다.
+      고려 상원수 <b>강감찬</b>은 귀주 벌판에서 이들을 기다렸습니다.
+      당신은 고려군의 지휘관입니다. 창병으로 기병을 막고, 지형으로 적을 몰아넣고, 여러 방향에서 포위하세요.
+      거란군이 북쪽으로 탈출하기 전에 섬멸해야 합니다!
+    </div>
+
+    <div class="선택줄">
+      <label for="sel-grade">학년대</label>
+      <select id="sel-grade">
+        <option value="elem">초등 고학년</option>
+        <option value="middle" selected>중학생</option>
+        <option value="high">고등학생</option>
+      </select>
+      <span id="grade-desc" style="font-size:.85em;color:#6b5b33;"></span>
+    </div>
+    <div class="선택줄">
+      <label for="sel-diff">난이도</label>
+      <select id="sel-diff">
+        <option value="easy">쉬움</option>
+        <option value="normal" selected>보통</option>
+        <option value="hard">어려움</option>
+      </select>
+      <span id="diff-desc" style="font-size:.85em;color:#6b5b33;"></span>
+    </div>
+
+    <div class="api박스">
+      <div class="선택줄" style="margin:0;">
+        <label style="min-width:auto;">
+          <input type="checkbox" id="chk-gemini"> Gemini 지능형 AI 사용 (선택사항)
+        </label>
+      </div>
+      <div class="선택줄" style="margin:8px 0 0;">
+        <input type="password" id="inp-apikey" placeholder="Gemini API 키 (비워도 됩니다)" style="flex:1;" autocomplete="off">
+      </div>
+      <div class="안내">
+        🔒 키는 이 브라우저 메모리에만 임시 저장되며, 새로고침하면 사라집니다.
+        Google 외 다른 곳으로 전송되지 않습니다. 키가 없어도 기본 AI로 완전히 플레이할 수 있어요.
+      </div>
+    </div>
+
+    <button id="btn-start" class="주요">⚔ 전투 시작</button>
+  </div>
+</div>
+
+<!-- ==================== [2] 전투 화면 ==================== -->
+<div id="screen-battle" class="screen">
+  <div id="상단바">
+    <div class="항목"><b>귀주대첩</b></div>
+    <div class="항목">턴 <span id="ui-턴">1</span> / <span id="ui-제한턴">12</span></div>
+    <div class="항목">거란 사기
+      <div class="게이지틀"><div class="게이지막대" id="ui-사기바"></div></div>
+      <span id="ui-사기">100</span>
+    </div>
+    <div class="항목">🔵 고려 <span id="ui-고려수">0</span></div>
+    <div class="항목">🔴 거란 <span id="ui-거란수">0</span> (섬멸 <span id="ui-섬멸">0</span> / 목표 <span id="ui-목표">0</span>)</div>
+    <div class="항목" id="ui-ai모드" style="margin-left:auto; font-size:.85em;"></div>
+  </div>
+  <div id="배너"></div>
+  <div id="본문">
+    <div id="맵영역"><svg id="맵svg"></svg></div>
+    <div id="사이드">
+      <div class="카드" id="유닛카드">
+        <h3 id="카드제목">유닛을 선택하세요</h3>
+        <div class="스탯줄" id="카드스탯"></div>
+        <div class="역사카드" id="카드역사">아군(파랑) 유닛을 누르면 이동(파란 칸)과 공격(빨간 칸)이 표시됩니다.
+          지형 위에 마우스를 올리면 지형 효과를 볼 수 있어요.</div>
+      </div>
+      <div class="카드" id="미리보기" style="display:none;">
+        <h3>⚔ 예상 피해 미리보기</h3>
+        <div id="미리보기내용"></div>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button id="btn-공격실행" class="주요" style="flex:1;">공격 실행</button>
+          <button id="btn-공격취소" style="flex:1;">취소</button>
+        </div>
+      </div>
+      <div id="버튼줄">
+        <button id="btn-이동">🥾 이동</button>
+        <button id="btn-공격">⚔ 공격</button>
+        <button id="btn-특수">🛡 지형의 이점</button>
+        <button id="btn-턴종료" class="주요">턴 종료 ▶</button>
+      </div>
+      <div class="카드">
+        <h3>전투 기록</h3>
+        <div id="로그"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== [3] 결과/복기 화면 ==================== -->
+<div id="screen-result" class="screen">
+  <div class="결과상자">
+    <h1 id="결과제목"></h1>
+    <div id="결과메시지"></div>
+    <div class="결과통계">
+      <div class="통계칸"><div class="수치" id="결과섬멸률">0%</div><div>섬멸률</div></div>
+      <div class="통계칸"><div class="수치" id="결과턴수">0</div><div>사용한 턴</div></div>
+      <div class="통계칸"><div class="수치" id="결과탈출">0</div><div>탈출한 거란군</div></div>
+    </div>
+    <h3>📜 역사 속 귀주대첩</h3>
+    <div class="학습박스" id="결과역사"></div>
+    <h3>🎓 학습 포인트</h3>
+    <div class="학습박스" id="결과학습"></div>
+    <div class="비교박스" id="결과비교"></div>
+    <button id="btn-다시" class="주요" style="width:100%; font-size:1.15em; padding:12px;">🔄 다시하기</button>
+  </div>
+</div>
+
+<div id="툴팁"></div>
+
+<script>
+"use strict";
+/* ================================================================
+ * 귀주대첩: 강감찬의 요격 — 게임 전체 코드
+ *
+ * 비개발자를 위한 안내:
+ *  - 아래 "상수 테이블"의 숫자를 바꾸면 게임 밸런스가 바뀝니다.
+ *  - BATTLE 객체를 통째로 갈아끼우면 다른 전투(예: 한산도 대첩)도
+ *    같은 엔진으로 만들 수 있습니다.
+ * ================================================================ */
+
+/* ----------------------------------------------------------------
+ * 0. D3 로드 확인 (오프라인이면 D3 CDN이 실패할 수 있음)
+ * ---------------------------------------------------------------- */
+const D3있음 = (typeof d3 !== "undefined");
+
+/* ================================================================
+ * 1. 상수 테이블 — 지형 / 유닛 / 상성 / 난이도·학년 설정
+ *    (값을 바꿔서 밸런스를 조정해 보세요!)
+ * ================================================================ */
+
+/* --- 지형 정의 ---
+ * defMod   : 이 지형 위에 있는 유닛의 방어력 배수 (클수록 단단함)
+ * atkMod   : 이 지형에서 공격하는 유닛의 공격 배수 (병종별)
+ * cost     : 이 칸에 "들어갈 때" 소모하는 이동력 (병종별. Infinity = 진입 불가)
+ * heal     : 자기 턴 시작 시 회복량
+ * rangeMod : 이 지형 위 궁수의 사거리 보정
+ */
+const TERRAIN = {
+  P: { id:"P", name:"평지",   color:"#cfe3a8",
+       defMod:1.0, heal:0, rangeMod:0,
+       cost:{ foot:1, cavalry:1 }, atkMod:{ cavalry:1.2 },
+       효과:"기병 공격 ×1.2. 방어 보너스 없음 — 기병의 무대!",
+       역사:"넓은 평지는 거란 기병이 가장 좋아하는 싸움터였습니다. 고려군은 되도록 평지에서 기병과 정면으로 붙지 않으려 했습니다." },
+  F: { id:"F", name:"숲",     color:"#7fae6b",
+       defMod:1.2, heal:0, rangeMod:-1,
+       cost:{ foot:1.5, cavalry:3 }, atkMod:{},
+       효과:"방어 ×1.2. 기병 이동력 크게 감소, 숲 속 궁수는 사거리 -1.",
+       역사:"우거진 숲은 말이 달리기 어려운 곳입니다. 보병이 숲에 숨으면 기병의 돌격을 크게 무디게 할 수 있었습니다." },
+  M: { id:"M", name:"산악",   color:"#a89f8a",
+       defMod:1.5, heal:0, rangeMod:0,
+       cost:{ foot:2.5, cavalry:5 }, atkMod:{ archer:1.25 },
+       효과:"방어 ×1.5. 모든 유닛 이동력 대폭 감소(기병은 거의 통과 불가). 산 위 궁수 공격 ×1.25(고지대).",
+       역사:"귀주 일대의 산줄기는 거란 기병의 우회를 막는 천연 장벽이었습니다. 높은 곳의 궁수는 더 멀리, 더 강하게 쏠 수 있었습니다." },
+  R: { id:"R", name:"하천",   color:"#8fb8d8",
+       defMod:0.7, heal:0, rangeMod:0,
+       cost:{ foot:3, cavalry:4 }, atkMod:{},
+       효과:"도하 시 이동력 대폭 소모 + 강물 위에서는 방어 ×0.7(취약). 얕은 여울로 건너세요.",
+       역사:"강감찬은 흥화진에서 소가죽으로 강물을 막았다가 터뜨려 거란군을 급습했습니다. 물을 건너는 군대는 언제나 취약합니다." },
+  C: { id:"C", name:"성(귀주성)", color:"#c9b28a",
+       defMod:1.8, heal:4, rangeMod:+1,
+       cost:{ foot:1, cavalry:1 }, atkMod:{},
+       효과:"방어 ×1.8. 성벽 위 궁수 사거리 +1. 매 턴 체력 +4 회복.",
+       역사:"고려는 국경에 튼튼한 성을 쌓아 거란의 침입을 막았습니다. 성은 지키는 쪽에 압도적으로 유리했습니다." },
+  D: { id:"D", name:"도로",   color:"#e0cf9e",
+       defMod:1.0, heal:0, rangeMod:0,
+       cost:{ foot:0.5, cavalry:0.5 }, atkMod:{},
+       효과:"이동력 절약(칸당 0.5). 방어 보너스 없음.",
+       역사:"퇴각하는 거란군은 큰길을 따라 북쪽 국경으로 달아나려 했습니다. 길목을 막는 것이 요격의 핵심입니다." }
+};
+
+/* --- 유닛 종류 정의 ---
+ * moveType : "foot"(도보) / "cavalry"(기마) — 지형 이동 비용에 사용
+ * class    : "spear"(창병) / "cavalry"(기병) / "archer"(궁수) / "inf"(보병) — 상성 판정에 사용
+ * hp/atk/def/mov/range : 체력/공격/방어/이동력/사거리
+ */
+const UNIT_TYPES = {
+  /* ----- 거란(적) ----- */
+  k_heavy:{ side:"khitan", name:"거란 중장기병", icon:"重", class:"cavalry", moveType:"cavalry",
+    hp:34, atk:12, def:6, mov:4, range:1,
+    역사:"쇠갑옷을 입힌 말과 기수가 한 몸이 되어 돌격하는 거란의 주력입니다. 평지에서는 무섭지만 산악·하천 같은 험지와 창병의 밀집 대형 앞에서는 힘을 잃습니다." },
+  k_light:{ side:"khitan", name:"거란 경기병", icon:"輕", class:"cavalry", moveType:"cavalry",
+    hp:22, atk:9, def:3, mov:5, range:1,
+    역사:"가볍고 빠른 기병으로 측면을 노리고 도망도 빠릅니다. 거란(요)은 유목 기병 국가로, 이런 기동력이 최대 무기였습니다. 하지만 맞으면 금방 무너집니다." },
+  k_horse:{ side:"khitan", name:"거란 궁기병", icon:"射", class:"cavalry", moveType:"cavalry",
+    hp:20, atk:8, def:2, mov:4, range:2,
+    역사:"말 위에서 활을 쏘며 치고 빠지는 유목민 특유의 병종입니다. 멀리서 괴롭히지만 붙잡히면 약합니다." },
+  k_inf:{ side:"khitan", name:"거란 보병", icon:"步", class:"inf", moveType:"foot",
+    hp:26, atk:8, def:4, mov:2, range:1,
+    역사:"거란군에도 발해·한족 출신 보병이 섞여 있었습니다. 오랜 원정과 퇴각으로 몹시 지쳐 있었습니다." },
+  k_cmd:{ side:"khitan", name:"소배압 (거란 총사령관)", icon:"蕭", class:"cavalry", moveType:"cavalry",
+    hp:30, atk:10, def:5, mov:4, range:1, commander:true,
+    역사:"거란의 명장 소배압은 개경 코앞까지 진격했지만 함락에 실패하고 퇴각을 결정했습니다. 귀주 참패 후 요 황제에게 크게 문책당했습니다. 그를 잡으면 거란군은 무너집니다!" },
+  /* ----- 고려(플레이어) ----- */
+  g_spear:{ side:"goryeo", name:"고려 창병", icon:"창", class:"spear", moveType:"foot",
+    hp:30, atk:9, def:8, mov:2, range:1,
+    역사:"긴 창을 빽빽이 세운 밀집 대형은 돌격하는 기병의 천적입니다(기병 공격 시 위력 +50%). 궁수를 지키는 방패가 되어 주세요." },
+  g_archer:{ side:"goryeo", name:"고려 궁수", icon:"궁", class:"archer", moveType:"foot",
+    hp:20, atk:10, def:2, mov:2, range:2,
+    역사:"고려의 활은 멀리서 적을 깎아내는 핵심 화력입니다. 원거리 공격은 반격을 받지 않지만, 적이 달라붙으면 위험하니 반드시 창병 뒤에 두세요." },
+  g_cav:{ side:"goryeo", name:"고려 기병", icon:"기", class:"cavalry", moveType:"cavalry",
+    hp:26, atk:9, def:4, mov:4, range:1,
+    역사:"부원수 강민첨은 도망치는 거란군을 끝까지 추격해 전과를 키웠습니다. 기병으로 적의 퇴로를 끊고 포위망을 완성하세요." },
+  g_cmd:{ side:"goryeo", name:"강감찬 (고려 상원수)", icon:"帥", class:"inf", moveType:"foot",
+    hp:36, atk:8, def:8, mov:3, range:1, commander:true,
+    역사:"당시 71세였던 강감찬은 문신 출신이지만 지형과 적의 상태를 꿰뚫어 보는 명장이었습니다. 그가 쓰러지면 고려군은 패배합니다. 후방에서 지휘하세요." }
+};
+
+/* --- 병종 상성 계수 ---
+ * 공격자 class → 방어자 class 일 때 곱해지는 배수
+ */
+const COUNTER = {
+  "spear>cavalry":  { mult:1.5, label:"상성: 창병→기병 (대기병 보너스)" },
+  "cavalry>archer": { mult:1.5, label:"상성: 기병→궁수 (근접 돌격)" } // 근접(거리1)일 때만 적용
+};
+
+/* --- 지휘관 버프 (주변 아군 강화) --- */
+const CMD_BUFF = {
+  goryeo: { radius:2, atk:1.15, def:1.15, label:"강감찬 지휘 버프" },
+  khitan: { radius:2, atk:1.20, def:1.0,  label:"소배압 지휘 버프" }
+};
+
+/* --- 포위 보너스: 대상에 인접한 (공격자 외) 공격측 아군 1기당 +10%, 최대 +40% --- */
+const ENCIRCLE_PER_UNIT = 0.10, ENCIRCLE_MAX = 0.40;
+
+/* --- 난이도 설정 --- */
+const DIFF_CFG = {
+  easy:   { label:"쉬움",   턴제한:15, 섬멸목표:0.60, 적배수:0.85, 사기감소보정:+3, 공격성:0, 설명:"거란군이 적고 약하며 소극적입니다." },
+  normal: { label:"보통",   턴제한:12, 섬멸목표:0.70, 적배수:1.0,  사기감소보정:0,  공격성:1, 설명:"균형 잡힌 표준 전투입니다." },
+  hard:   { label:"어려움", 턴제한:12, 섬멸목표:0.85, 적배수:1.10, 사기감소보정:-2, 공격성:2, 설명:"거란군이 강하고 집요합니다. Gemini 지능형 AI 사용을 권장!" }
+};
+
+/* --- 학년대 설정 --- */
+const GRADE_CFG = {
+  elem:   { label:"초등 고학년", 사기감소:8, 바람이벤트:false, 무작위허용:false, 단순사기:true,
+            설명:"큰 글씨 · 쉬운 설명 · 예측 가능한 계산" },
+  middle: { label:"중학생",     사기감소:6, 바람이벤트:true,  무작위허용:false, 단순사기:false,
+            설명:"상성·지형·사기 정식 적용" },
+  high:   { label:"고등학생",   사기감소:5, 바람이벤트:true,  무작위허용:true,  단순사기:false,
+            설명:"심화 규칙 전부 + 피해 ±10% 변동" }
+};
+
+/* 바람 이벤트가 발생하는 턴 (중·고등 전용) */
+const 바람턴 = 4;
+/* 사기가 이 값 밑으로 내려가면 거란군은 '패주'하며, 체력 절반 이하 유닛은 지쳐 움직이지 못함 */
+const 사기_붕괴선 = 25;
+/* 사기가 이 값 밑이면 거란 AI가 싸움 대신 탈출을 우선함 */
+const 사기_패주선 = 50;
+
+/* ================================================================
+ * 2. BATTLE 데이터 — 이 객체만 갈아끼우면 다른 전투가 됩니다!
+ *    (예: '한산도 대첩'은 map을 바다로, 유닛을 판옥선으로 교체)
+ * ================================================================ */
+const BATTLE = {
+  id:"gwiju_1019",
+  title:"귀주대첩",
+  year:"1019년 (제3차 여요전쟁)",
+
+  /* 맵: 11열 × 9행. 문자 하나가 헥스 하나의 지형 (TERRAIN 키).
+   * 위(0행)가 북쪽 = 거란 탈출 방향, 아래(8행)가 남쪽 = 고려 진영.
+   * 4행의 하천은 흥화진 수공 테마 — c3, c7 두 곳의 '여울(평지)'로만 쉽게 건널 수 있음. */
+  map: [
+    "MMPPDPPPFMM",  // 0행(북) — 산 사이 골짜기로 탈출로(도로)가 뚫려 있음
+    "MFPPDPPFFMM",
+    "FFPPDPPPFFM",
+    "PPFPDPPPPFM",
+    "RRRPRRRPRRR",  // 4행 — 하천(여울: 3열, 7열)
+    "PPFPDPPPFPP",  // 5행 — 거란군 본대
+    "PFFPDPPPFFP",
+    "PPPPDCPPPPP",  // 7행 — 귀주성(5열)과 고려군 전열
+    "MPPPDPPPPPM"   // 8행(남) — 고려 진영
+  ],
+
+  /* 유닛 초기 배치: [유닛타입, 열(col), 행(row)]
+   * 난이도 easy 에서는 khitanRemoveOnEasy 목록이 빠지고,
+   * hard 에서는 khitanAddOnHard 목록이 추가됩니다. */
+  goryeoUnits: [
+    ["g_cmd",   5, 7],           // 강감찬 — 귀주성 안
+    ["g_spear", 3, 7], ["g_spear", 6, 7], ["g_spear", 7, 7],
+    ["g_archer",4, 8], ["g_archer",5, 8], ["g_archer",6, 8],
+    ["g_cav",   1, 7], ["g_cav",   9, 7]  // 좌우 날개 — 강민첨의 추격대
+  ],
+  khitanUnits: [
+    ["k_cmd",   4, 3],           // 소배압 — 하천 뒤 도로에서 후방 지휘 (역사: 그는 결국 도주했다)
+    ["k_heavy", 3, 5], ["k_heavy", 7, 5],
+    ["k_light", 1, 5], ["k_light", 6, 5], ["k_light", 9, 5],
+    ["k_horse", 2, 5], ["k_horse", 8, 5],
+    ["k_inf",   3, 6], ["k_inf",   6, 6], ["k_inf",   7, 6]
+  ],
+  khitanRemoveOnEasy: [["k_light",6,5],["k_horse",8,5],["k_inf",7,6]],
+  khitanAddOnHard:    [["k_heavy",4,5],["k_light",0,5],["k_inf",2,6]],
+
+  /* 결과/복기 화면에 쓰는 역사 텍스트 */
+  history: {
+    summary: "1019년 음력 2월, 개경 함락에 실패하고 퇴각하던 거란(요)의 10만 대군을 고려 상원수 강감찬과 부원수 강민첨이 귀주 벌판에서 요격했습니다. 마침 바람과 비가 거란군 쪽으로 몰아치는 가운데 고려군이 사방에서 몰아붙여, 살아 돌아간 거란군은 수천 명에 불과했습니다. 이 대승으로 거란은 다시는 고려를 침공하지 못했고, 이후 고려·거란·송 사이에 평화가 이어졌습니다.",
+    historyKillRate: 90, // 역사 속 실제 섬멸률(대략, %) — '당신의 전투 vs 역사' 비교용
+    historyLine: "역사 속 강감찬은 10만 대군 중 살아 돌아간 자가 수천에 불과할 만큼(섬멸률 약 90% 이상) 완벽한 요격을 해냈습니다."
+  }
+};
+
+/* ================================================================
+ * 3. 헥스 좌표 도구 (pointy-top 육각형, axial 좌표계)
+ *    저장은 (col,row) 격자로 하고, 계산은 axial (q,r)로 변환
+ *    변환: q = col - floor(row/2), r = row   (odd-r 오프셋 → axial)
+ * ================================================================ */
+const SQRT3 = Math.sqrt(3);
+const HEX_SIZE = 34; // 헥스 한 변 길이(px). 키우면 맵이 커집니다.
+
+function colRowToAxial(col,row){ return { q: col - Math.floor(row/2), r: row }; }
+function axialToPixel(q,r){ return { x: SQRT3*HEX_SIZE*(q + r/2), y: 1.5*HEX_SIZE*r }; }
+/* 육각형 꼭짓점 6개 좌표 (pointy-top: 꼭짓점이 위) */
+function hexCorners(cx,cy){
+  const pts=[];
+  for(let i=0;i<6;i++){
+    const ang = Math.PI/180 * (60*i - 30);
+    pts.push([cx + HEX_SIZE*Math.cos(ang), cy + HEX_SIZE*Math.sin(ang)]);
+  }
+  return pts;
+}
+/* axial 좌표에서의 이웃 6방향 */
+const HEX_DIRS = [[1,0],[-1,0],[0,1],[0,-1],[1,-1],[-1,1]];
+/* 두 헥스 사이 거리 (axial → cube 거리) */
+function hexDist(a,b){
+  const dq=a.q-b.q, dr=a.r-b.r;
+  return (Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2;
+}
+const hexKey = (q,r)=>q+","+r;
+
+/* ================================================================
+ * 4. 게임 상태
+ * ================================================================ */
+let G = null;        // 게임 전체 상태 객체 (startBattle 에서 생성)
+let geminiKey = "";  // ★ API 키는 이 메모리 변수에만 보관 (저장/전송 금지, 새로고침 시 소멸)
+let useGemini = false;
+
+let 선택유닛 = null;       // 현재 선택된 아군 유닛
+let 이동가능칸 = new Map(); // hexKey → 남은이동력 정보
+let 공격가능표적 = [];      // 현재 선택 유닛이 때릴 수 있는 적 목록
+let 예약공격 = null;        // 미리보기에서 확인 대기 중인 공격 {attacker, target}
+let 특수기모드 = false;     // '지형의 이점' 대상 선택 중인가
+let 입력잠금 = false;       // AI 턴 진행 중 클릭 방지
+
+/* ---------- 게임 상태 생성 ---------- */
+function newGameState(grade, diff){
+  const gc = GRADE_CFG[grade], dc = DIFF_CFG[diff];
+
+  /* 맵 구성 */
+  const hexes = new Map();
+  BATTLE.map.forEach((rowStr,row)=>{
+    [...rowStr].forEach((ch,col)=>{
+      const {q,r} = colRowToAxial(col,row);
+      hexes.set(hexKey(q,r), { q, r, col, row, terrain: TERRAIN[ch] });
+    });
+  });
+
+  /* 유닛 구성 */
+  let uid=0;
+  const mkUnit = (typeId,col,row,statMult)=>{
+    const t = UNIT_TYPES[typeId];
+    const {q,r} = colRowToAxial(col,row);
+    return {
+      id:"u"+(uid++), typeId, ...structuredClone(t),
+      hp: Math.round(t.hp*statMult), maxHp: Math.round(t.hp*statMult),
+      atk: Math.round(t.atk*statMult),
+      q, r, moved:false, attacked:false, 방어강화:false
+    };
+  };
+  const units = [];
+  BATTLE.goryeoUnits.forEach(([t,c,r])=>units.push(mkUnit(t,c,r,1)));
+  let kList = BATTLE.khitanUnits.slice();
+  if(diff==="easy"){
+    kList = kList.filter(u=>!BATTLE.khitanRemoveOnEasy.some(x=>x[0]===u[0]&&x[1]===u[1]&&x[2]===u[2]));
+  } else if(diff==="hard"){
+    kList = kList.concat(BATTLE.khitanAddOnHard);
+  }
+  kList.forEach(([t,c,r])=>units.push(mkUnit(t,c,r,dc.적배수)));
+
+  return {
+    grade, diff, gc, dc,
+    hexes, units,
+    턴:1, 제한턴:dc.턴제한,
+    사기:100,
+    거란초기수: units.filter(u=>u.side==="khitan").length,
+    섬멸수:0, 탈출수:0,
+    특수기사용:false,       // 강감찬 '지형의 이점' 1회 제한
+    바람활성:false,
+    phase:"player",         // "player" | "khitan"
+    끝:false
+  };
+}
+
+/* ---------- 자주 쓰는 조회 함수 ---------- */
+function unitAt(q,r){ return G.units.find(u=>u.q===q && u.r===r); }
+function hexOf(u){ return G.hexes.get(hexKey(u.q,u.r)); }
+function aliveUnits(side){ return G.units.filter(u=>u.side===side); }
+function 지휘관(side){ return G.units.find(u=>u.side===side && u.commander); }
+
+/* ================================================================
+ * 5. 이동 — 다익스트라 탐색 (지형별 이동 비용)
+ * ================================================================ */
+function moveCost(unit, hex){
+  const c = hex.terrain.cost[unit.moveType];
+  return (c===undefined)? Infinity : c;
+}
+/* unit이 현재 위치에서 갈 수 있는 모든 칸을 {key → 사용한 비용} 으로 반환
+ * - 적 유닛이 있는 칸은 통과/도착 불가, 아군 칸은 통과만 가능(도착 불가) */
+function reachableHexes(unit){
+  const start = hexKey(unit.q,unit.r);
+  const dist = new Map([[start,0]]);
+  const frontier = [[0, unit.q, unit.r]];
+  const result = new Map();
+  while(frontier.length){
+    frontier.sort((a,b)=>a[0]-b[0]);
+    const [d,q,r] = frontier.shift();
+    if(d>dist.get(hexKey(q,r))) continue;
+    for(const [dq,dr] of HEX_DIRS){
+      const nq=q+dq, nr=r+dr, nkey=hexKey(nq,nr);
+      const hex = G.hexes.get(nkey);
+      if(!hex) continue;
+      const occ = unitAt(nq,nr);
+      if(occ && occ.side!==unit.side) continue;       // 적은 통과 불가
+      const nd = d + moveCost(unit, hex);
+      if(nd>unit.mov+1e-9) continue;                  // 이동력 초과
+      if(nd < (dist.get(nkey) ?? Infinity)){
+        dist.set(nkey, nd);
+        frontier.push([nd,nq,nr]);
+        if(!occ) result.set(nkey, nd);                // 빈 칸만 도착 가능
+      }
+    }
+  }
+  return result;
+}
+
+/* ================================================================
+ * 6. 전투 해결 — 피해 공식 (설명 가능한 미리보기 포함)
+ *
+ *  피해 = 올림( max(1, ATK×상성×지형공격×사기×버프 − DEF×지형방어)
+ *              × (1 + 포위보너스) × 무작위 )
+ * ================================================================ */
+
+/* 거란 사기 → 공격력 계수 */
+function 사기계수(){
+  const m = G.사기;
+  if(G.gc.단순사기){ // 초등: 3단계로 단순화 (설명하기 쉽게)
+    return m>=60 ? 1.0 : (m>=30 ? 0.8 : 0.6);
+  }
+  return 0.4 + 0.6*(m/100); // 중·고등: 사기 100→×1.0, 0→×0.4 로 연속 감소
+}
+
+/* 지휘관 버프: 자기 지휘관이 반경 안에 살아 있으면 배수 반환 */
+function 지휘버프(unit, kind){ // kind: "atk" | "def"
+  const cmd = 지휘관(unit.side);
+  if(!cmd || cmd===unit) return 1;
+  const cfg = CMD_BUFF[unit.side];
+  if(hexDist(unit,cmd) <= cfg.radius) return cfg[kind] || 1;
+  return 1;
+}
+
+/* 포위 보너스: 대상에 인접한 공격측 아군 수(공격자 제외) × 10%, 최대 40% */
+function 포위보너스(attacker, target){
+  let n=0;
+  for(const [dq,dr] of HEX_DIRS){
+    const u = unitAt(target.q+dq, target.r+dr);
+    if(u && u!==attacker && u.side===attacker.side) n++;
+  }
+  return Math.min(ENCIRCLE_MAX, n*ENCIRCLE_PER_UNIT);
+}
+
+/* 궁수의 실제 사거리 (지형·바람 보정) */
+function 실사거리(unit){
+  let rg = unit.range;
+  if(unit.class==="archer" || unit.typeId==="k_horse"){
+    rg += hexOf(unit).terrain.rangeMod;                       // 숲 -1 / 성 +1
+    if(G.바람활성 && unit.side==="goryeo" && unit.class==="archer") rg += 1; // 바람 이벤트
+    rg = Math.max(1,rg);
+  }
+  return rg;
+}
+
+/* 피해 계산 — breakdown(설명 줄 목록)까지 함께 반환.
+ * rand:"none"이면 기대값(미리보기), "roll"이면 실제 굴림 */
+function calcDamage(attacker, target, rand){
+  const lines=[];
+  const aHex=hexOf(attacker), tHex=hexOf(target);
+  const dist = hexDist(attacker,target);
+
+  let atk = attacker.atk;
+  lines.push(["기본 공격력", atk.toFixed(0)]);
+
+  /* 병종 상성 */
+  let cMult = 1;
+  const key = attacker.class+">"+target.class;
+  if(COUNTER[key] && !(key==="cavalry>archer" && dist>1)){ // 기병→궁수는 근접(거리1)만
+    cMult = COUNTER[key].mult;
+    lines.push([COUNTER[key].label, "×"+cMult]);
+  }
+
+  /* 공격자 지형 보정 (평지 기병 / 산악 궁수 등) */
+  let tAtk = aHex.terrain.atkMod[attacker.class] || 1;
+  if(tAtk!==1) lines.push(["지형 공격 ("+aHex.terrain.name+")", "×"+tAtk]);
+
+  /* 거란만 사기의 영향을 받음 (퇴각 중 소모) */
+  let mMult = 1;
+  if(attacker.side==="khitan"){
+    mMult = 사기계수();
+    lines.push(["거란 사기("+Math.round(G.사기)+")", "×"+mMult.toFixed(2)]);
+  }
+
+  /* 지휘관 버프 / 바람 이벤트 */
+  let buff = 지휘버프(attacker,"atk");
+  if(buff!==1) lines.push([CMD_BUFF[attacker.side].label, "×"+buff]);
+  let wind = 1;
+  if(G.바람활성 && attacker.side==="goryeo" && attacker.class==="archer"){
+    wind = 1.3; lines.push(["🌬 바람이 등 뒤에서!", "×1.3"]);
+  }
+
+  /* 방어 측 */
+  let def = target.def * tHex.terrain.defMod * 지휘버프(target,"def");
+  let defLine = target.def+" × 지형("+tHex.terrain.name+" "+tHex.terrain.defMod+")";
+  if(target.방어강화){ def *= 2; defLine += " × 지형의 이점(×2)"; }
+  lines.push(["상대 방어", defLine+" = "+def.toFixed(1)]);
+
+  const raw = Math.max(1, atk*cMult*tAtk*mMult*buff*wind - def);
+
+  /* 포위 보너스 */
+  const enc = 포위보너스(attacker,target);
+  if(enc>0) lines.push(["🔗 포위 보너스 (인접 아군 "+Math.round(enc/ENCIRCLE_PER_UNIT)+"기)", "+"+Math.round(enc*100)+"%"]);
+
+  /* 무작위 변동: 고등 or 어려움에서만 ±10% */
+  const 무작위 = (G.gc.무작위허용 || G.diff==="hard");
+  let roll = 1;
+  if(무작위 && rand==="roll") roll = 0.9 + Math.random()*0.2;
+
+  const base = raw*(1+enc);
+  const dmg  = Math.ceil(base*roll);
+  const dmgMin = Math.ceil(base*0.9), dmgMax = Math.ceil(base*1.1);
+
+  /* 반격 여부: 원거리 공격(거리 > 상대 사거리)이면 반격 없음 */
+  const 반격가능 = dist <= 실사거리(target);
+
+  return { dmg, dmgMin, dmgMax, 무작위, lines, dist, 반격가능 };
+}
+
+/* 공격 실행 (반격 포함). 반환값: 로그 문자열 배열 */
+function resolveAttack(attacker, target){
+  const logs=[];
+  const res = calcDamage(attacker,target,"roll");
+  target.hp -= res.dmg;
+  logs.push(`${attacker.name} → ${target.name} : ${res.dmg} 피해` + (포위보너스(attacker,target)>0?" (포위!)":""));
+  attacker.attacked = true;
+  attacker.moved = true; // 공격하면 그 턴 행동 종료
+
+  if(target.hp<=0){
+    logs.push(`💥 ${target.name} 격파!`);
+    removeUnit(target,"killed");
+  } else if(res.반격가능){
+    /* 반격: 같은 공식, 포위 보너스 없음(반격은 수세) */
+    const back = calcDamage(target,attacker,"roll");
+    const bd = Math.ceil(back.dmg*0.85); // 반격은 85% 위력 (수세 페널티)
+    attacker.hp -= bd;
+    logs.push(`↩ ${target.name}의 반격 : ${bd} 피해`);
+    if(attacker.hp<=0){
+      logs.push(`💥 ${attacker.name} 격파!`);
+      removeUnit(attacker,"killed");
+    }
+  } else if(hexDist(attacker,target)>1){
+    logs.push(`(원거리 공격 — 반격 없음)`);
+  }
+  return logs;
+}
+
+/* 유닛 제거 (격파/탈출) — 사기·승패에 연쇄 반영 */
+function removeUnit(u, why){
+  G.units = G.units.filter(x=>x!==u);
+  if(u.side==="khitan"){
+    if(why==="killed"){
+      G.섬멸수++;
+      G.사기 = Math.max(0, G.사기 - 3); // 아군 손실 → 사기 하락
+      if(u.commander){
+        G.사기 = Math.max(0, G.사기 - 30);
+        showBanner("👑 소배압 격파! 거란군의 사기가 무너집니다!");
+      }
+    } else if(why==="escaped"){
+      G.탈출수++;
+    }
+  }
+  checkVictory();
+}
+
+/* ================================================================
+ * 7. 승패 판정
+ * ================================================================ */
+function checkVictory(){
+  if(G.끝) return;
+  const dc=G.dc;
+  const 목표수 = Math.ceil(G.거란초기수*dc.섬멸목표);
+  const 거란생존 = aliveUnits("khitan").length;
+  const 소배압 = 지휘관("khitan");
+
+  /* 고려 패배: 강감찬 사망 */
+  if(!지휘관("goryeo")){ endBattle(false,"강감찬이 쓰러졌습니다. 지휘관을 잃은 고려군은 물러날 수밖에 없었습니다."); return; }
+  /* 고려 승리: 섬멸 목표 달성 또는 소배압 처치 */
+  if(G.섬멸수>=목표수){ endBattle(true,"거란군을 목표만큼 섬멸했습니다! 귀주 벌판의 대승입니다!"); return; }
+  if(!소배압 && !G.소배압탈출){ endBattle(true,"총사령관 소배압을 잡았습니다! 지휘관을 잃은 거란군은 완전히 무너졌습니다!"); return; }
+  /* 고려 패배: 남은 거란을 모두 잡아도 목표에 못 미침 (너무 많이 탈출) */
+  if(G.섬멸수+거란생존 < 목표수){
+    endBattle(false,"거란군이 너무 많이 국경 밖으로 탈출했습니다. 요격 실패…"); return;
+  }
+  /* 거란이 모두 사라졌는데 위 조건 미충족이면 여기 도달하지 않음(위에서 패배 처리됨) */
+}
+function 턴제한검사(){
+  if(G.끝) return false;
+  if(G.턴 > G.제한턴){
+    endBattle(false,"제한 턴이 지나 거란군 주력이 국경 밖으로 빠져나갔습니다.");
+    return true;
+  }
+  return false;
+}
+
+/* ================================================================
+ * 8. D3 렌더링 — 헥스 맵 + 유닛
+ * ================================================================ */
+let svg, 지형레이어, 유닛레이어;
+
+function initMap(){
+  svg = d3.select("#맵svg");
+  svg.selectAll("*").remove();
+
+  /* 맵 크기 계산 → viewBox */
+  const pad = HEX_SIZE*1.2;
+  let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+  G.hexes.forEach(h=>{
+    const {x,y}=axialToPixel(h.q,h.r);
+    minX=Math.min(minX,x); maxX=Math.max(maxX,x);
+    minY=Math.min(minY,y); maxY=Math.max(maxY,y);
+  });
+  svg.attr("viewBox", `${minX-pad} ${minY-pad-14} ${maxX-minX+2*pad} ${maxY-minY+2*pad+14}`)
+     .attr("preserveAspectRatio","xMidYMid meet");
+
+  지형레이어 = svg.append("g");
+  /* 북쪽(탈출)/남쪽(진영) 표시 */
+  svg.append("text").attr("x",(minX+maxX)/2).attr("y",minY-pad+4)
+     .attr("text-anchor","middle").attr("font-size",13).attr("fill","#8a2b1c").attr("font-weight","bold")
+     .text("⬆ 북쪽 — 거란군 탈출 방향 (막아라!)");
+  svg.append("text").attr("x",(minX+maxX)/2).attr("y",maxY+pad-2)
+     .attr("text-anchor","middle").attr("font-size",13).attr("fill","#1d5fbf").attr("font-weight","bold")
+     .text("⬇ 남쪽 — 고려 진영 (귀주성)");
+  유닛레이어 = svg.append("g");
+
+  /* 지형 헥스 그리기 */
+  const arr=[...G.hexes.values()];
+  지형레이어.selectAll("g.hexg").data(arr).enter().append("g").attr("class","hexg")
+    .each(function(h){
+      const {x,y}=axialToPixel(h.q,h.r);
+      const g=d3.select(this);
+      g.append("polygon")
+        .attr("class","hex")
+        .attr("id","hex-"+h.q+"_"+h.r)
+        .attr("points", hexCorners(x,y).map(p=>p.join(",")).join(" "))
+        .attr("fill", h.terrain.color)
+        .on("click", ()=>onHexClick(h))
+        .on("mousemove",(ev)=>showTooltip(ev,h))
+        .on("mouseleave", hideTooltip);
+      /* 지형 아이콘(색각 배려: 색+글자 병기) */
+      const 아이콘={P:"",F:"🌲",M:"⛰",R:"〰",C:"🏯",D:"🛤"}[h.terrain.id];
+      if(아이콘) g.append("text").attr("x",x).attr("y",y+HEX_SIZE*0.62)
+        .attr("text-anchor","middle").attr("font-size",HEX_SIZE*0.42)
+        .attr("pointer-events","none").attr("opacity",.75).text(아이콘);
+    });
+  renderUnits();
+}
+
+/* 유닛 레이어는 매번 다시 그림 (상태 단순화) */
+function renderUnits(){
+  유닛레이어.selectAll("*").remove();
+  const R = HEX_SIZE*0.52;
+  G.units.forEach(u=>{
+    const {x,y}=axialToPixel(u.q,u.r);
+    const 끝 = (u.side==="goryeo" && u.attacked);
+    const g = 유닛레이어.append("g")
+      .attr("class","유닛"+(끝?" 행동끝":""))
+      .attr("transform",`translate(${x},${y})`)
+      .on("click",(ev)=>{ ev.stopPropagation(); onUnitClick(u); })
+      .on("mousemove",(ev)=>showTooltip(ev, hexOf(u), u))
+      .on("mouseleave", hideTooltip);
+    /* 본체: 진영 색 원 + 지휘관은 금테 */
+    g.append("circle").attr("r",R)
+      .attr("fill", u.side==="goryeo" ? "var(--고려색)" : "var(--거란색)")
+      .attr("stroke", u.commander ? "#f1c40f" : "#fff")
+      .attr("stroke-width", u.commander?3.5:2);
+    /* 병종 글자 아이콘 (색만으로 구분하지 않기) */
+    g.append("text").attr("y",4).attr("text-anchor","middle")
+      .attr("font-size",R*0.95).attr("fill","#fff").attr("font-weight","bold")
+      .attr("pointer-events","none").text(u.icon);
+    /* HP 바 */
+    const bw=R*1.7;
+    g.append("rect").attr("x",-bw/2).attr("y",R+2).attr("width",bw).attr("height",5)
+      .attr("fill","#333").attr("rx",2);
+    g.append("rect").attr("x",-bw/2).attr("y",R+2).attr("width",bw*Math.max(0,u.hp/u.maxHp)).attr("height",5)
+      .attr("fill", u.hp/u.maxHp>0.5 ? "#2ecc71" : (u.hp/u.maxHp>0.25?"#f39c12":"#e74c3c")).attr("rx",2);
+    /* 방어 강화 표시 */
+    if(u.방어강화) g.append("text").attr("y",-R-4).attr("text-anchor","middle").attr("font-size",13).text("🛡");
+    /* 사기 붕괴로 지친 거란 유닛 표시 */
+    if(u.side==="khitan" && 지침(u)) g.append("text").attr("y",-R-4).attr("text-anchor","middle").attr("font-size",13).text("💤");
+    /* 선택 표시 */
+    if(선택유닛===u) g.append("circle").attr("r",R+4).attr("fill","none")
+      .attr("stroke","#f1c40f").attr("stroke-width",3).attr("stroke-dasharray","5 3");
+  });
+  updateTopBar();
+}
+
+/* 사기 붕괴 시 체력 절반 이하 거란 유닛은 지쳐서 행동 불가 */
+function 지침(u){
+  return u.side==="khitan" && G.사기 < 사기_붕괴선 && u.hp < u.maxHp/2;
+}
+
+/* 하이라이트 갱신 */
+function refreshHighlights(){
+  d3.selectAll(".hex").classed("이동가능",false).classed("공격가능",false).classed("선택칸",false);
+  if(!선택유닛) return;
+  d3.select("#hex-"+선택유닛.q+"_"+선택유닛.r).classed("선택칸",true);
+  if(선택유닛.side!=="goryeo") return;
+  if(!선택유닛.moved){
+    이동가능칸.forEach((cost,key)=>{
+      const [q,r]=key.split(",").map(Number);
+      d3.select("#hex-"+q+"_"+r).classed("이동가능",true);
+    });
+  }
+  공격가능표적.forEach(t=>{
+    d3.select("#hex-"+t.q+"_"+t.r).classed("공격가능",true);
+  });
+}
+
+/* ---------- 툴팁 (지형 + 유닛 요약) ---------- */
+function showTooltip(ev, hex, unit){
+  const tip=document.getElementById("툴팁");
+  let html = `<b>${hex.terrain.name}</b><br>${hex.terrain.효과}`;
+  const occ = unit || unitAt(hex.q,hex.r);
+  if(occ){
+    html = `<b>${occ.name}</b> ${occ.side==="goryeo"?"🔵":"🔴"}<br>`+
+           `HP ${occ.hp}/${occ.maxHp} · 공격 ${occ.atk} · 방어 ${occ.def} · 이동 ${occ.mov} · 사거리 ${실사거리(occ)}`+
+           (지침(occ)?`<br>💤 사기 붕괴로 지쳐서 움직이지 못합니다`:``)+
+           `<hr style="border-color:#555;margin:4px 0">`+html;
+  }
+  tip.innerHTML=html;
+  tip.style.display="block";
+  tip.style.left=Math.min(window.innerWidth-280, ev.clientX+14)+"px";
+  tip.style.top=(ev.clientY+14)+"px";
+}
+function hideTooltip(){ document.getElementById("툴팁").style.display="none"; }
+
+/* ---------- 상단바 갱신 ---------- */
+function updateTopBar(){
+  document.getElementById("ui-턴").textContent=Math.min(G.턴,G.제한턴);
+  document.getElementById("ui-제한턴").textContent=G.제한턴;
+  document.getElementById("ui-사기").textContent=Math.round(G.사기);
+  document.getElementById("ui-사기바").style.width=Math.max(0,G.사기)+"%";
+  document.getElementById("ui-고려수").textContent=aliveUnits("goryeo").length;
+  document.getElementById("ui-거란수").textContent=aliveUnits("khitan").length;
+  document.getElementById("ui-섬멸").textContent=G.섬멸수;
+  document.getElementById("ui-목표").textContent=Math.ceil(G.거란초기수*G.dc.섬멸목표);
+  document.getElementById("btn-특수").disabled = G.특수기사용 || !지휘관("goryeo");
+}
+
+/* ---------- 배너 / 로그 ---------- */
+let 배너타이머=null;
+function showBanner(msg){
+  const b=document.getElementById("배너");
+  b.textContent=msg; b.style.display="block";
+  clearTimeout(배너타이머);
+  배너타이머=setTimeout(()=>{ b.style.display="none"; }, 5000);
+}
+function addLog(msg){
+  const box=document.getElementById("로그");
+  const div=document.createElement("div");
+  div.textContent=msg;
+  box.prepend(div);
+  while(box.children.length>40) box.removeChild(box.lastChild);
+}
+
+/* ================================================================
+ * 9. 플레이어 입력 처리
+ * ================================================================ */
+function onUnitClick(u){
+  if(입력잠금 || G.끝) return;
+  hideTooltip();
+
+  /* '지형의 이점' 대상 선택 중 */
+  if(특수기모드){
+    if(u.side==="goryeo"){
+      u.방어강화=true; G.특수기사용=true; 특수기모드=false;
+      addLog(`🛡 강감찬: "${u.name}, 지형을 등지고 버텨라!" (한 턴간 방어 ×2)`);
+      showBanner("🛡 지형의 이점! "+u.name+"의 방어가 한 턴간 크게 오릅니다.");
+      renderUnits(); refreshHighlights(); updateTopBar();
+    } else { 특수기모드=false; showBanner("아군 유닛을 선택해야 합니다."); }
+    return;
+  }
+
+  /* 선택된 아군 유닛의 공격 대상인가? → 미리보기 */
+  if(선택유닛 && u.side==="khitan" && !선택유닛.attacked && 공격가능표적.includes(u)){
+    showAttackPreview(선택유닛,u);
+    showUnitCard(u); // 적 정보(역사 카드)도 함께 보여줌 — 교육 목적
+    return;
+  }
+
+  /* 유닛 선택 (적 유닛도 정보 열람 가능) */
+  선택유닛=u; 예약공격=null;
+  document.getElementById("미리보기").style.display="none";
+  showUnitCard(u);
+  if(u.side==="goryeo" && !u.attacked){
+    이동가능칸 = u.moved ? new Map() : reachableHexes(u);
+    공격가능표적 = findTargets(u);
+  } else { 이동가능칸=new Map(); 공격가능표적=[]; }
+  renderUnits(); refreshHighlights();
+}
+
+function onHexClick(hex){
+  if(입력잠금 || G.끝) return;
+  const occ=unitAt(hex.q,hex.r);
+  if(occ){ onUnitClick(occ); return; }
+  /* 빈 칸: 선택 유닛 이동 */
+  if(선택유닛 && 선택유닛.side==="goryeo" && !선택유닛.moved && 이동가능칸.has(hexKey(hex.q,hex.r))){
+    선택유닛.q=hex.q; 선택유닛.r=hex.r; 선택유닛.moved=true;
+    이동가능칸=new Map();
+    공격가능표적=findTargets(선택유닛); // 이동 후 공격 가능
+    addLog(`${선택유닛.name} 이동 → ${hex.terrain.name}`);
+    renderUnits(); refreshHighlights(); showUnitCard(선택유닛);
+  } else {
+    선택유닛=null; 이동가능칸=new Map(); 공격가능표적=[];
+    document.getElementById("미리보기").style.display="none";
+    renderUnits(); refreshHighlights();
+  }
+}
+
+/* 현재 위치에서 공격 가능한 적 목록 */
+function findTargets(u){
+  if(u.attacked) return [];
+  const rg=실사거리(u);
+  return aliveUnits(u.side==="goryeo"?"khitan":"goryeo").filter(e=>hexDist(u,e)<=rg);
+}
+
+/* ---------- 유닛 정보 카드 + 역사 카드 ---------- */
+function showUnitCard(u){
+  document.getElementById("카드제목").textContent =
+    (u.side==="goryeo"?"🔵 ":"🔴 ")+u.name;
+  document.getElementById("카드스탯").innerHTML =
+    `<span>❤ HP ${u.hp}/${u.maxHp}</span><span>⚔ 공격 ${u.atk}</span>`+
+    `<span>🛡 방어 ${u.def}</span><span>🥾 이동 ${u.mov}</span><span>🎯 사거리 ${실사거리(u)}</span>`+
+    (u.side==="goryeo"?`<span>${u.moved?"이동 완료":"이동 가능"} · ${u.attacked?"공격 완료":"공격 가능"}</span>`:"");
+  document.getElementById("카드역사").innerHTML = "📜 "+u.역사;
+}
+
+/* ---------- 공격 미리보기 (교육 핵심: 왜 이만큼 피해인가) ---------- */
+function showAttackPreview(attacker,target){
+  예약공격={attacker,target};
+  const res=calcDamage(attacker,target,"none");
+  let html=`<div style="font-weight:bold; margin-bottom:4px;">${attacker.name} ➜ ${target.name}</div>`;
+  res.lines.forEach(([k,v])=>{ html+=`<div class="줄"><span>${k}</span><b>${v}</b></div>`; });
+  html+=`<div class="줄 합계"><span>예상 피해</span><b>${res.무작위? res.dmgMin+" ~ "+res.dmgMax : res.dmg}</b></div>`;
+  if(target.hp<=res.dmgMin) html+=`<div style="color:#c0392b;font-weight:bold;">💥 격파 예상!</div>`;
+  if(res.반격가능){
+    const back=calcDamage(target,attacker,"none");
+    html+=`<div class="줄"><span>↩ 예상 반격 피해</span><b>약 ${Math.ceil(back.dmg*0.85)}</b></div>`;
+  } else {
+    html+=`<div class="줄"><span>↩ 반격</span><b>없음${res.dist>1?" (원거리)":""}</b></div>`;
+  }
+  document.getElementById("미리보기내용").innerHTML=html;
+  document.getElementById("미리보기").style.display="block";
+}
+
+/* 공격 실행 버튼 */
+document.getElementById("btn-공격실행").addEventListener("click",()=>{
+  if(!예약공격 || G.끝) return;
+  const {attacker,target}=예약공격;
+  예약공격=null;
+  document.getElementById("미리보기").style.display="none";
+  resolveAttack(attacker,target).forEach(addLog);
+  공격가능표적=[]; 이동가능칸=new Map();
+  renderUnits(); refreshHighlights();
+  if(선택유닛===attacker && G.units.includes(attacker)) showUnitCard(attacker);
+});
+document.getElementById("btn-공격취소").addEventListener("click",()=>{
+  예약공격=null;
+  document.getElementById("미리보기").style.display="none";
+});
+
+/* [이동]/[공격] 버튼: 하이라이트를 다시 보여주는 안내용 */
+document.getElementById("btn-이동").addEventListener("click",()=>{
+  if(!선택유닛 || 선택유닛.side!=="goryeo") { showBanner("먼저 아군(파랑) 유닛을 선택하세요."); return; }
+  if(선택유닛.moved){ showBanner("이 유닛은 이번 턴에 이미 이동했습니다."); return; }
+  이동가능칸=reachableHexes(선택유닛); refreshHighlights();
+  showBanner("파랗게 표시된 칸을 눌러 이동하세요.");
+});
+document.getElementById("btn-공격").addEventListener("click",()=>{
+  if(!선택유닛 || 선택유닛.side!=="goryeo") { showBanner("먼저 아군(파랑) 유닛을 선택하세요."); return; }
+  if(선택유닛.attacked){ showBanner("이 유닛은 이번 턴에 이미 공격했습니다."); return; }
+  공격가능표적=findTargets(선택유닛); refreshHighlights();
+  showBanner(공격가능표적.length? "빨갛게 표시된 적을 눌러 예상 피해를 확인하세요." : "사거리 안에 적이 없습니다. 먼저 이동해 보세요.");
+});
+/* [지형의 이점] — 강감찬 특수기 (전투당 1회) */
+document.getElementById("btn-특수").addEventListener("click",()=>{
+  if(G.특수기사용){ showBanner("이번 전투에서 이미 사용했습니다."); return; }
+  특수기모드=true;
+  showBanner("🛡 방어를 크게 올릴 아군 유닛을 클릭하세요. (강감찬 특수 지휘 — 전투당 1회)");
+});
+
+/* ================================================================
+ * 10. 턴 진행
+ * ================================================================ */
+document.getElementById("btn-턴종료").addEventListener("click", async ()=>{
+  if(입력잠금 || G.끝) return;
+  선택유닛=null; 예약공격=null; 특수기모드=false;
+  이동가능칸=new Map(); 공격가능표적=[];
+  document.getElementById("미리보기").style.display="none";
+  refreshHighlights(); renderUnits();
+  await khitanPhase();
+});
+
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- 거란(AI) 턴 ---------- */
+async function khitanPhase(){
+  입력잠금=true; G.phase="khitan";
+  document.getElementById("btn-턴종료").disabled=true;
+
+  /* 성 위 거란 유닛 회복 (사실상 없음이지만 규칙 일관성) */
+  aliveUnits("khitan").forEach(u=>{
+    const h=hexOf(u).terrain;
+    if(h.heal) u.hp=Math.min(u.maxHp,u.hp+h.heal);
+  });
+
+  /* 사기 감소: 퇴각·소모 반영 (학년 기본치 + 난이도 보정) */
+  const 감소 = Math.max(1, G.gc.사기감소 + G.dc.사기감소보정);
+  G.사기=Math.max(0,G.사기-감소);
+  addLog(`— 거란 턴: 사기 ${감소} 감소 (현재 ${Math.round(G.사기)}) —`);
+  if(G.사기<사기_붕괴선) addLog("거란군 일부가 지쳐 쓰러집니다… (💤 표시 유닛은 행동 불가)");
+  updateTopBar();
+
+  /* 북쪽 가장자리(0행) 도착 유닛은 탈출 */
+  for(const u of aliveUnits("khitan").slice()){
+    if(u.r===0){
+      addLog(`🏃 ${u.name}이(가) 국경 밖으로 탈출했습니다!`);
+      if(u.commander) G.소배압탈출=true;
+      removeUnit(u,"escaped");
+    }
+  }
+  renderUnits();
+  if(G.끝){ 입력잠금=false; return; }
+
+  /* Gemini 지능형 AI 또는 로컬 휴리스틱 AI */
+  let geminiOk=false;
+  if(useGemini && geminiKey){
+    geminiOk = await geminiTurn();
+    if(!geminiOk) showBanner("⚠ 지능형 AI 연결 실패 — 기본 AI로 진행합니다");
+  }
+  if(!geminiOk) await runLocalAI();
+
+  if(G.끝){ 입력잠금=false; return; }
+
+  /* ---------- 새 플레이어 턴 시작 ---------- */
+  G.턴++; G.phase="player";
+  if(턴제한검사()){ 입력잠금=false; return; }
+
+  /* 아군 상태 초기화 + 성 회복 + 방어강화 해제 */
+  G.units.forEach(u=>{
+    if(u.side==="goryeo"){
+      u.moved=false; u.attacked=false; u.방어강화=false;
+      const h=hexOf(u).terrain;
+      if(h.heal){ u.hp=Math.min(u.maxHp,u.hp+h.heal); }
+    } else { u.moved=false; u.attacked=false; }
+  });
+
+  /* 바람 이벤트 (중·고등, 특정 턴) — 귀주의 바람 기록 재현 */
+  G.바람활성 = (G.gc.바람이벤트 && G.턴===바람턴);
+  if(G.바람활성){
+    showBanner("🌬 바람의 방향이 바뀌었다! 이번 턴 고려 궁수의 사거리 +1, 공격 ×1.3 (실제 귀주대첩의 기록입니다)");
+    addLog("🌬 바람이 거란군 쪽으로 몰아칩니다! (궁수 강화)");
+  }
+
+  addLog(`===== ${G.턴}턴 — 고려군 차례 =====`);
+  document.getElementById("btn-턴종료").disabled=false;
+  입력잠금=false;
+  renderUnits(); refreshHighlights();
+}
+
+/* ================================================================
+ * 11-A. 로컬 휴리스틱 AI (항상 작동하는 기본 두뇌)
+ *
+ * 전략(역사 반영):
+ *  - 사기가 높고 소배압이 살아 있으면 → 싸운다 (귀주는 정면 대회전이었음)
+ *  - 사기가 낮거나 지휘관을 잃으면 → 북쪽으로 패주 (역사 속 궤멸 재현)
+ *  - 난이도에 따라 공격성·표적 선택이 달라짐
+ * ================================================================ */
+async function runLocalAI(){
+  const 공격성=G.dc.공격성; // 0=소극적, 1=보통, 2=집요
+  const 패주중 = (G.사기<사기_패주선) || !지휘관("khitan");
+
+  /* 어려움: 집중 공격 표적(가장 잡기 쉬운 고려 유닛) 선정 */
+  let 집중표적=null;
+  if(공격성===2){
+    const cands=aliveUnits("goryeo")
+      .map(g=>({g, score:g.hp*hexOf(g).terrain.defMod + (g.class==="archer"?-8:0)}))
+      .sort((a,b)=>a.score-b.score);
+    집중표적=cands.length?cands[0].g:null;
+  }
+
+  for(const u of aliveUnits("khitan").slice()){
+    if(G.끝) break;
+    if(!G.units.includes(u)) continue; // 반격으로 이미 사망
+    if(지침(u)){ continue; }           // 사기 붕괴로 행동 불가
+
+    const plan = planKhitanAction(u, 패주중, 공격성, 집중표적);
+    if(plan.move){
+      u.q=plan.move.q; u.r=plan.move.r; u.moved=true;
+      renderUnits(); await sleep(260);
+      /* 이동으로 북쪽 끝 도달 → 즉시 탈출 */
+      if(u.r===0){
+        addLog(`🏃 ${u.name}이(가) 국경 밖으로 탈출했습니다!`);
+        if(u.commander) G.소배압탈출=true;
+        removeUnit(u,"escaped");
+        renderUnits(); continue;
+      }
+    }
+    if(plan.target && G.units.includes(plan.target)){
+      resolveAttack(u,plan.target).forEach(addLog);
+      renderUnits(); await sleep(320);
+    }
+  }
+}
+
+/* 거란 유닛 한 기의 행동 계획: {move:{q,r}|null, target:유닛|null} */
+function planKhitanAction(u, 패주중, 공격성, 집중표적){
+  const reach = reachableHexes(u);
+  const 후보위치 = [{q:u.q,r:u.r,key:hexKey(u.q,u.r)}];
+  reach.forEach((cost,key)=>{
+    const [q,r]=key.split(",").map(Number);
+    후보위치.push({q,r,key});
+  });
+
+  /* 1) 모든 (위치, 표적) 조합의 공격 점수 계산 */
+  let best={score:-1e9, move:null, target:null};
+  for(const pos of 후보위치){
+    /* 지휘관(소배압)은 제자리 공격만 — 적진으로 돌격하지 않고 뒤에서 지휘 */
+    if(u.commander && (pos.q!==u.q || pos.r!==u.r)) continue;
+    const posHex=G.hexes.get(pos.key);
+    const 임시={...u, q:pos.q, r:pos.r};
+    let rg=u.range;
+    if(u.typeId==="k_horse") rg=Math.max(1, u.range+posHex.terrain.rangeMod);
+    for(const g of aliveUnits("goryeo")){
+      const d=hexDist(임시,g);
+      if(d>rg) continue;
+      /* 기대 피해 - 기대 반격으로 점수화 */
+      const save={q:u.q,r:u.r}; u.q=pos.q; u.r=pos.r; // calcDamage가 위치를 참조하므로 잠시 이동
+      const dmg=calcDamage(u,g,"none").dmg;
+      const counter = (d<=실사거리(g)) ? Math.ceil(calcDamage(g,u,"none").dmg*0.85) : 0;
+      u.q=save.q; u.r=save.r;
+      let score = dmg - counter*0.7;
+      if(dmg>=g.hp) score+=15;                        // 격파 가능
+      if(g.class==="archer") score+=6;                // 궁수 우선(부드러운 표적)
+      if(g.commander) score+=4;                       // 강감찬 노리기
+      if(g.hp<g.maxHp*0.4) score+=5;                  // 부상병 마무리
+      if(공격성===2 && g===집중표적) score+=10;        // 집중 공격
+      score -= (posHex.terrain.id==="R"?4:0);         // 강물 위에서 싸우기 회피
+      if(score>best.score) best={score, move:(pos.q===u.q&&pos.r===u.r)?null:{q:pos.q,r:pos.r}, target:g};
+    }
+  }
+
+  /* 공격할 가치가 있으면 공격 (난이도별 문턱: 쉬움은 이득이 확실할 때만) */
+  const 문턱 = 공격성===0 ? 4 : (공격성===1 ? 2 : 0);
+  if(!패주중 && best.target && best.score>=문턱) return best;
+  /* 패주 중이라도 눈앞의 손쉬운 먹잇감(격파 가능)은 물어뜯음 */
+  if(패주중 && best.target && best.score>=12) return best;
+
+  /* 2) 공격 대신 이동: 패주 중엔 북쪽으로, 아니면 적진 쪽으로 전진 */
+  let bestMove=null, bestVal=1e9;
+  for(const pos of 후보위치){
+    if(pos.q===u.q && pos.r===u.r) continue;
+    const posHex=G.hexes.get(pos.key);
+    let val;
+    if(패주중){
+      val = pos.r*10;                                  // 북쪽(작은 r)으로 도주!
+      val += (posHex.terrain.id==="R"?8:0);            // 강에 서 있지 않기
+      if(공격성===2){                                   // 어려움: 창병 옆 회피
+        for(const [dq,dr] of HEX_DIRS){
+          const n=unitAt(pos.q+dq,pos.r+dr);
+          if(n && n.side==="goryeo" && n.class==="spear") val+=6;
+        }
+      }
+    } else {
+      /* 교전 의지: 가장 가까운 고려 유닛과의 거리 계산 */
+      let near=1e9;
+      for(const g of aliveUnits("goryeo")) near=Math.min(near,hexDist(pos,g));
+      if(u.commander){
+        /* 소배압은 최전선에서 3칸쯤 뒤에서 지휘 (돌격 금지) */
+        val = Math.abs(near-3)*10 + pos.r + (posHex.terrain.id==="R"?8:0);
+      } else if(공격성===0){
+        /* 쉬움: 소극적 — 적이 4칸 안에 있을 때만 천천히 접근 */
+        if(near>4){ continue; }
+        val = near*10 + (posHex.terrain.id==="R"?8:0);
+      } else {
+        val = near*10 + (posHex.terrain.id==="R"?8:0);
+      }
+    }
+    if(val<bestVal){ bestVal=val; bestMove={q:pos.q,r:pos.r}; }
+  }
+  return { move:bestMove, target:null };
+}
+
+/* ================================================================
+ * 11-B. Gemini 지능형 AI (선택 — API 키가 있을 때만)
+ *  - 실패/타임아웃/형식 오류 시 false 반환 → 로컬 AI로 폴백
+ *  - 받은 행동은 반드시 게임 규칙으로 합법성 검증 후 실행
+ * ================================================================ */
+async function geminiTurn(){
+  try{
+    const state = buildBoardStateJSON();
+    const prompt =
+`너는 턴제 헥스 전략게임에서 '거란군'을 지휘하는 AI다. 1019년 귀주대첩 상황: 거란군은 퇴각 중이며 북쪽(r이 작은 방향, row=0)으로 탈출하거나 고려군에 큰 피해를 주어야 한다.
+
+## 규칙 요약
+- 각 유닛은 이번 턴에 이동 1회(mov 범위 내 인접 연결 헥스) + 공격 1회(사거리 내) 가능.
+- 병종 상성: 창병(spear)은 기병(cavalry)에 강함(x1.5). 기병은 궁수(archer) 근접에 강함(x1.5). 궁수는 원거리 공격 시 반격을 받지 않음.
+- 지형: forest/mountain은 기병 이동을 크게 방해, river 위는 방어 취약, fort는 매우 단단함. 창병 옆에 기병을 세우지 마라.
+- 포위: 같은 편 여러 기로 한 유닛을 인접 포위하면 피해 +10%/기.
+- 거란 사기가 낮을수록 공격력이 떨어진다. 사기가 ${G.사기} 이하로 계속 떨어지는 중이다.
+
+## 현재 보드 상태(JSON)
+${state}
+
+## 지시
+거란군(side=="khitan") 유닛들의 이번 턴 행동을 JSON 배열로만 답하라. 다른 텍스트 금지.
+형식: [{"unitId":"u12","action":"move","toHex":{"q":3,"r":2}},{"unitId":"u13","action":"attack","targetId":"u2"}]
+- 한 유닛이 이동 후 공격하려면 move 항목과 attack 항목을 순서대로 두 개 넣어라.
+- toHex는 빈 칸이어야 하고, attack은 이동 후 위치 기준 사거리 안이어야 한다.`;
+
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(), 15000); // 15초 타임아웃
+    const resp=await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key="+encodeURIComponent(geminiKey),
+      { method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body:JSON.stringify({
+          contents:[{parts:[{text:prompt}]}],
+          generationConfig:{ responseMimeType:"application/json", temperature:0.4 }
+        }),
+        signal:ctrl.signal });
+    clearTimeout(timer);
+    if(!resp.ok) throw new Error("HTTP "+resp.status);
+    const data=await resp.json();
+    const text=data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if(!text) throw new Error("빈 응답");
+    let actions=JSON.parse(text);
+    if(!Array.isArray(actions)) throw new Error("배열 아님");
+
+    document.getElementById("ui-ai모드").textContent="🤖 Gemini 지능형 AI 작동 중";
+
+    /* ---------- 합법성 검증 후 실행 (불법/누락은 조용히 무시) ---------- */
+    let executed=0;
+    for(const act of actions){
+      if(G.끝) break;
+      const u=G.units.find(x=>x.id===act.unitId && x.side==="khitan");
+      if(!u || 지침(u)) continue;
+
+      if(act.action==="move" && act.toHex && !u.moved){
+        const key=hexKey(Number(act.toHex.q),Number(act.toHex.r));
+        const reach=reachableHexes(u);
+        if(reach.has(key) && !unitAt(Number(act.toHex.q),Number(act.toHex.r))){
+          u.q=Number(act.toHex.q); u.r=Number(act.toHex.r); u.moved=true; executed++;
+          renderUnits(); await sleep(240);
+          if(u.r===0){ // 탈출
+            addLog(`🏃 ${u.name}이(가) 국경 밖으로 탈출했습니다!`);
+            if(u.commander) G.소배압탈출=true;
+            removeUnit(u,"escaped"); renderUnits();
+          }
+        }
+      } else if(act.action==="attack" && act.targetId && !u.attacked && G.units.includes(u)){
+        const t=G.units.find(x=>x.id===act.targetId && x.side==="goryeo");
+        let rg=u.range;
+        if(u.typeId==="k_horse") rg=Math.max(1,u.range+hexOf(u).terrain.rangeMod);
+        if(t && hexDist(u,t)<=rg){
+          resolveAttack(u,t).forEach(addLog); executed++;
+          renderUnits(); await sleep(300);
+        }
+      }
+    }
+    /* 지시가 하나도 실행되지 않았다면 사실상 실패로 보고 로컬 AI 사용 */
+    if(executed===0 && aliveUnits("khitan").length>0) return false;
+    return true;
+  } catch(e){
+    console.warn("Gemini AI 실패 → 로컬 AI 폴백:", e.message);
+    document.getElementById("ui-ai모드").textContent="🧠 기본 AI (지능형 연결 실패)";
+    return false;
+  }
+}
+
+/* Gemini에 보낼 보드 상태 요약 JSON */
+function buildBoardStateJSON(){
+  const terr=[...G.hexes.values()].map(h=>({q:h.q,r:h.r,t:h.terrain.id}));
+  const units=G.units.map(u=>({
+    id:u.id, side:u.side, type:u.typeId, cls:u.class,
+    hp:u.hp, maxHp:u.maxHp, atk:u.atk, def:u.def, mov:u.mov, range:u.range,
+    q:u.q, r:u.r
+  }));
+  return JSON.stringify({
+    terrainLegend:{P:"plain",F:"forest",M:"mountain",R:"river",C:"fort",D:"road"},
+    morale:Math.round(G.사기), turn:G.턴, turnLimit:G.제한턴,
+    hexes:terr, units
+  });
+}
+
+/* ================================================================
+ * 12. 화면 흐름 — 시작 / 전투 / 결과
+ * ================================================================ */
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("활성"));
+  document.getElementById(id).classList.add("활성");
+}
+
+/* ---------- 시작 화면 동작 ---------- */
+function refreshStartDesc(){
+  document.getElementById("grade-desc").textContent = GRADE_CFG[document.getElementById("sel-grade").value].설명;
+  document.getElementById("diff-desc").textContent  = DIFF_CFG[document.getElementById("sel-diff").value].설명;
+}
+document.getElementById("sel-grade").addEventListener("change",refreshStartDesc);
+document.getElementById("sel-diff").addEventListener("change",refreshStartDesc);
+refreshStartDesc();
+
+document.getElementById("btn-start").addEventListener("click",()=>{
+  if(!D3있음){
+    alert("지도 라이브러리(D3.js)를 불러오지 못했습니다. 인터넷에 한 번 연결한 뒤 새로고침하거나, d3.v7.min.js를 같은 폴더에 두고 <script src=\"d3.v7.min.js\">로 바꿔 주세요.");
+    return;
+  }
+  const grade=document.getElementById("sel-grade").value;
+  const diff=document.getElementById("sel-diff").value;
+  /* ★ API 키는 메모리 변수에만 담습니다. 어디에도 저장하지 않습니다. */
+  useGemini=document.getElementById("chk-gemini").checked;
+  geminiKey=document.getElementById("inp-apikey").value.trim();
+  if(useGemini && !geminiKey){
+    useGemini=false;
+    alert("API 키가 비어 있어 기본(로컬) AI로 진행합니다. 게임은 문제없이 즐길 수 있어요!");
+  }
+  startBattle(grade,diff);
+});
+
+function startBattle(grade,diff){
+  G=newGameState(grade,diff);
+  document.body.classList.toggle("grade-elem", grade==="elem");
+  선택유닛=null; 이동가능칸=new Map(); 공격가능표적=[]; 예약공격=null; 특수기모드=false; 입력잠금=false;
+  document.getElementById("로그").innerHTML="";
+  document.getElementById("미리보기").style.display="none";
+  document.getElementById("배너").style.display="none";
+  document.getElementById("btn-턴종료").disabled=false;
+  document.getElementById("ui-ai모드").textContent = (useGemini&&geminiKey)?"🤖 Gemini 지능형 AI":"🧠 기본 AI (로컬)";
+  showScreen("screen-battle");
+  initMap();
+  updateTopBar();
+  addLog("===== 1턴 — 고려군 차례 =====");
+  const 인사 = grade==="elem"
+    ? "아군(파란색) 병사를 눌러 보세요! 파란 칸으로 이동하고, 빨간 칸의 적을 공격할 수 있어요. 창병(창)을 앞에, 궁수(궁)를 뒤에 세우는 게 비법!"
+    : "거란군이 북쪽으로 탈출하기 전에 요격하세요. 하천의 여울(얕은 목)과 북쪽 골짜기가 길목입니다.";
+  showBanner("⚔ 전투 시작! "+인사);
+}
+
+/* ---------- 결과/복기 화면 ---------- */
+function endBattle(승리, 사유){
+  G.끝=true;
+  입력잠금=true;
+  const 섬멸률 = Math.round(100*G.섬멸수/G.거란초기수);
+  const 사용턴 = Math.min(G.턴,G.제한턴);
+
+  setTimeout(()=>{
+    showScreen("screen-result");
+    const 제목=document.getElementById("결과제목");
+    const 메시지=document.getElementById("결과메시지");
+    if(승리){
+      제목.textContent="🎉 대승! 귀주의 하늘이 고려의 것입니다!";
+      제목.style.color="#1d5fbf";
+      메시지.innerHTML=`<p>${사유}</p>`;
+    } else {
+      제목.textContent="⚔ 요격 실패…";
+      제목.style.color="#c0392b";
+      const 격려 = G.grade==="elem"
+        ? "아쉽지만 좋은 시도였어요! 창병을 앞에 세우고 궁수를 그 뒤에 숨긴 다음, 하천 여울 길목을 막아 보세요. 다시 도전해 볼까요? 💪"
+        : "다음 전투를 위한 조언: 여울과 골짜기 같은 길목을 먼저 선점하고, 기병으로 퇴로를 끊은 뒤 포위해 보세요.";
+      메시지.innerHTML=`<p>${사유}</p><p style="margin-top:6px;">${격려}</p>`;
+    }
+    document.getElementById("결과섬멸률").textContent=섬멸률+"%";
+    document.getElementById("결과턴수").textContent=사용턴;
+    document.getElementById("결과탈출").textContent=G.탈출수+"기";
+    document.getElementById("결과역사").textContent=BATTLE.history.summary;
+    document.getElementById("결과학습").innerHTML =
+      `<b>① 병종 상성</b> — 창병의 밀집 대형은 기병 돌격을 꺾습니다(×1.5). 궁수는 창병 뒤에서 안전하게 화력을 퍼부었죠.<br>`+
+      `<b>② 지형 활용</b> — 산악과 하천은 거란 기병의 기동력을 빼앗았습니다. 강감찬은 흥화진에서 강물까지 무기로 썼습니다.<br>`+
+      `<b>③ 적의 소모</b> — 퇴각하던 거란군은 굶주리고 지쳐 사기가 무너져 있었습니다(턴마다 줄어드는 사기 게이지가 바로 이것!).<br>`+
+      `<b>④ 포위 섬멸</b> — 여러 방향에서 동시에 몰아치면 적은 진형을 유지할 수 없습니다(포위 보너스 +10%씩). 강민첨의 추격이 섬멸을 완성했습니다.`;
+    const 역사률=BATTLE.history.historyKillRate;
+    let 비교;
+    if(승리 && 섬멸률>=역사률) 비교=`당신의 섬멸률 ${섬멸률}% — 실제 강감찬(약 ${역사률}% 이상)에 견줄 만한 완벽한 요격입니다! 🏆`;
+    else if(승리) 비교=`당신의 섬멸률 ${섬멸률}% vs 역사 속 강감찬 약 ${역사률}% 이상 — 승리했지만, 강감찬의 포위망은 더욱 촘촘했답니다.`;
+    else 비교=`당신의 섬멸률 ${섬멸률}% vs 역사 속 강감찬 약 ${역사률}% 이상 — ${BATTLE.history.historyLine}`;
+    document.getElementById("결과비교").textContent="⚖ 당신의 전투 vs 역사: "+비교;
+  }, 승리?600:600);
+}
+
+document.getElementById("btn-다시").addEventListener("click",()=>{
+  showScreen("screen-start");
+  document.body.classList.remove("grade-elem");
+});
+</script>
+</body>
+</html>
